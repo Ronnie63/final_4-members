@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "canteengo-image-upload",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-28",
+  "workers_dev": true,
+  "vars": {
+    "FIREBASE_PROJECT_ID": "canteengoappfiredb",
+    "IMAGEKIT_MENU_FOLDER": "canteengo-menu-items",
+    "IMAGEKIT_PROFILE_FOLDER": "canteengo-user-profiles"
+  }
+}

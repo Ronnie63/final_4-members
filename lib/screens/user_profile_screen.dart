@@ -34,6 +34,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   String? _savingField;
   bool _uploadingPhoto = false;
   String? _error;
+  String? _uploadedPhotoUid;
+  String? _uploadedPhotoUrl;
+  String? _photoUrlBeforeUpload;
 
   @override
   void dispose() {
@@ -91,7 +94,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
-  Future<void> _selectProfilePhoto(String uid) async {
+  Future<void> _selectProfilePhoto(String uid, String currentPhotoUrl) async {
     setState(() {
       _uploadingPhoto = true;
       _error = null;
@@ -126,6 +129,16 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       await FirebaseFirestore.instance.collection('users').doc(uid).update({
         'photo_url': photoUrl,
       });
+      if (mounted) {
+        setState(() {
+          _uploadedPhotoUid = uid;
+          _uploadedPhotoUrl = photoUrl;
+          _photoUrlBeforeUpload = currentPhotoUrl;
+        });
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Profile photo updated')));
+      }
     } catch (error) {
       if (mounted) setState(() => _error = 'Unable to upload photo: $error');
     } finally {
@@ -185,10 +198,18 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 user.email?.split('@').first ??
                 'User';
             final email = (data['email'] as String?) ?? user.email ?? '';
-            final photoUrl =
+            final storedPhotoUrl =
                 (data['photo_url'] as String?) ??
                 (data['photoUrl'] as String?) ??
                 '';
+            final hasLocalPhoto =
+                _uploadedPhotoUid == user.uid && _uploadedPhotoUrl != null;
+            final storedPhotoChanged =
+                storedPhotoUrl != _photoUrlBeforeUpload &&
+                storedPhotoUrl != _uploadedPhotoUrl;
+            final photoUrl = hasLocalPhoto && !storedPhotoChanged
+                ? _uploadedPhotoUrl!
+                : storedPhotoUrl;
             final role =
                 (data['role'] as String?)?.toLowerCase() ??
                 (context.read<AuthProvider>().status == AuthStatus.staff
@@ -204,7 +225,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   photoUrl: photoUrl,
                   role: role,
                   uploadingPhoto: _uploadingPhoto,
-                  onChangePhoto: () => _selectProfilePhoto(user.uid),
+                  onChangePhoto: () => _selectProfilePhoto(user.uid, photoUrl),
                   onCartPressed:
                       role == 'student' && widget.onCartPressed != null
                       ? () => _openStudentTab(widget.onCartPressed)

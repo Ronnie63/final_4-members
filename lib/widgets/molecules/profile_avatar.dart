@@ -89,6 +89,7 @@ class ProfilePhoto extends StatelessWidget {
 
     return ClipOval(
       child: Image.network(
+        key: ValueKey(url),
         url,
         width: diameter,
         height: diameter,
