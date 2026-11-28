@@ -42,17 +42,20 @@ class MenuProvider extends ChangeNotifier {
   }
 
   Future<void> setAvailability(String id, bool value) async {
-    try {
-      await _fs.setAvailability(id, value);
-      error = null;
-    } catch (e) {
-      error = e.toString();
-      notifyListeners();
-      rethrow;
-    }
+    await _fs.setAvailability(id, value);
   }
 
-  Future<void> seedMenu() => _fs.seedMenu();
+  Future<void> setDiscountedPrice(String id, double? price) async {
+    await _fs.setDiscountedPrice(id, price);
+  }
+
+  Future<void> saveMenuItem(MenuItemDraft draft) async {
+    await _fs.saveMenuItem(draft);
+  }
+
+  Future<void> deleteMenuItem(String id) async {
+    await _fs.deleteMenuItem(id);
+  }
 
   @override
   void dispose() {

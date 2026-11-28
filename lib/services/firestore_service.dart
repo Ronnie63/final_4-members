@@ -1,62 +1,163 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/menu_item.dart';
 import '../models/order_model.dart';
+import 'image_upload_service.dart';
 
 class FirestoreService {
   final _db = FirebaseFirestore.instance;
 
-  Stream<List<MenuItem>> menuStream() => _db
-      .collection('menu_items')
-      .orderBy('name')
-      .snapshots()
-      .map((s) => s.docs.map(MenuItem.fromDoc).toList());
+  Stream<List<MenuItem>> menuStream() =>
+      _db.collection('menu_items').snapshots().map((snapshot) {
+        final items = snapshot.docs.map(MenuItem.fromDoc).toList()
+          ..sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          );
+        return items;
+      });
 
   Future<void> setAvailability(String id, bool available) =>
-      _db.collection('menu_items').doc(id).update({'available': available});
+      _db.collection('menu_items').doc(id).update({
+        'is_available': available,
+        'updated_at': FieldValue.serverTimestamp(),
+      });
 
-  Future<void> seedMenu() async {
-    const samples = [
-      {'name': 'Chicken Adobo w/ Rice', 'category': 'Meals', 'price': 65},
-      {'name': 'Pork Sinigang w/ Rice', 'category': 'Meals', 'price': 70},
-      {'name': 'Pancit Canton', 'category': 'Snacks', 'price': 30},
-      {'name': 'Siomai (4pcs)', 'category': 'Snacks', 'price': 35},
-      {'name': 'Iced Tea', 'category': 'Drinks', 'price': 20},
-      {'name': 'Bottled Water', 'category': 'Drinks', 'price': 15},
-    ];
-    final batch = _db.batch();
-    for (final s in samples) {
-      batch.set(_db.collection('menu_items').doc(), {...s, 'available': true});
+  Future<void> setDiscountedPrice(String id, double? price) =>
+      _db.collection('menu_items').doc(id).update({
+        'discounted_price': price ?? FieldValue.delete(),
+        'updated_at': FieldValue.serverTimestamp(),
+      });
+
+  Future<void> saveMenuItem(MenuItemDraft draft) async {
+    final collection = _db.collection('menu_items');
+    final document = draft.id == null
+        ? collection.doc()
+        : collection.doc(draft.id);
+    var imageUrl = draft.imageUrl.trim();
+
+    if (draft.imageData != null) {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        throw StateError('Sign in before uploading a menu image.');
+      }
+      final idToken = await user.getIdToken();
+      if (idToken == null || idToken.isEmpty) {
+        throw StateError('Could not get a Firebase sign-in token.');
+      }
+      final contentType = draft.imageContentType ?? 'image/jpeg';
+      imageUrl = await ImageUploadService.instance.upload(
+        purpose: ImageUploadPurpose.menu,
+        bytes: draft.imageData!,
+        contentType: contentType,
+        fileName: 'menu-${document.id}',
+        idToken: idToken,
+      );
     }
-    await batch.commit();
+
+    final data = <String, Object?>{
+      'name': draft.name,
+      'description': draft.description,
+      'category': draft.category,
+      'price': draft.price,
+      'image_url': imageUrl,
+      'is_available': draft.available,
+      'updated_at': FieldValue.serverTimestamp(),
+    };
+    if (draft.discountedPrice != null) {
+      data['discounted_price'] = draft.discountedPrice;
+    } else if (draft.id != null) {
+      data['discounted_price'] = FieldValue.delete();
+    }
+
+    if (draft.id == null) {
+      data['created_at'] = FieldValue.serverTimestamp();
+      await document.set(data);
+    } else {
+      await document.update(data);
+    }
   }
+
+  Future<void> deleteMenuItem(String id) =>
+      _db.collection('menu_items').doc(id).delete();
 
   Future<void> placeOrder({
     required String userId,
-    required String userEmail,
     required List<OrderItem> items,
     required double total,
     required String pickupNote,
-  }) {
+  }) async {
     if (items.isEmpty) {
       throw ArgumentError('Cannot place an order with no items.');
     }
-    return _db.collection('orders').add({
-      'userId': userId,
-      'userEmail': userEmail,
+    final profile = await _db.collection('users').doc(userId).get();
+    final profileData = profile.data();
+    final customerName =
+        profileData?['fullname'] as String? ??
+        profileData?['name'] as String? ??
+        '';
+    if (customerName.trim().isEmpty) {
+      throw StateError('The customer profile has no full name.');
+    }
+
+    final order = _db.collection('orders').doc();
+    await order.set({
+      'user_id': userId,
+      'customer_name': customerName.trim(),
+      'order_number': order.id,
       'items': items.map((i) => i.toMap()).toList(),
-      'total': total,
-      'pickupNote': pickupNote,
+      'total_amount': total,
+      'pickup_notes': pickupNote,
       'status': OrderStatus.pending,
-      'createdAt': FieldValue.serverTimestamp(),
+      'payment_status': 'pending',
+      'created_at': FieldValue.serverTimestamp(),
+      'updated_at': FieldValue.serverTimestamp(),
     });
   }
 
-  Stream<List<OrderModel>> ordersForUser(String uid) => _db
-      .collection('orders')
-      .where('userId', isEqualTo: uid)
-      .snapshots()
-      .map((s) => _sortNewest(s.docs.map(OrderModel.fromDoc).toList()));
+  Stream<List<OrderModel>> ordersForUser(String uid) {
+    final controller = StreamController<List<OrderModel>>();
+    var currentOrders = <OrderModel>[];
+    var legacyOrders = <OrderModel>[];
+    var currentReady = false;
+    var legacyReady = false;
+
+    void emitOrders() {
+      if (!currentReady || !legacyReady) return;
+      final byId = <String, OrderModel>{
+        for (final order in legacyOrders) order.id: order,
+        for (final order in currentOrders) order.id: order,
+      };
+      controller.add(_sortNewest(byId.values.toList()));
+    }
+
+    final currentSubscription = _db
+        .collection('orders')
+        .where('user_id', isEqualTo: uid)
+        .snapshots()
+        .listen((snapshot) {
+          currentOrders = snapshot.docs.map(OrderModel.fromDoc).toList();
+          currentReady = true;
+          emitOrders();
+        }, onError: controller.addError);
+    final legacySubscription = _db
+        .collection('orders')
+        .where('userId', isEqualTo: uid)
+        .snapshots()
+        .listen((snapshot) {
+          legacyOrders = snapshot.docs.map(OrderModel.fromDoc).toList();
+          legacyReady = true;
+          emitOrders();
+        }, onError: controller.addError);
+
+    controller.onCancel = () async {
+      await currentSubscription.cancel();
+      await legacySubscription.cancel();
+    };
+    return controller.stream;
+  }
 
   Stream<List<OrderModel>> activeOrders() => _db
       .collection('orders')
@@ -64,8 +165,10 @@ class FirestoreService {
       .snapshots()
       .map((s) => _sortNewest(s.docs.map(OrderModel.fromDoc).toList()));
 
-  Future<void> updateStatus(String orderId, String status) =>
-      _db.collection('orders').doc(orderId).update({'status': status});
+  Future<void> updateStatus(String orderId, String status) => _db
+      .collection('orders')
+      .doc(orderId)
+      .update({'status': status, 'updated_at': FieldValue.serverTimestamp()});
 
   List<OrderModel> _sortNewest(List<OrderModel> list) {
     final now = DateTime.now();

@@ -12,6 +12,7 @@ class NavigationRefreshObserver extends NavigatorObserver {
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     super.didPush(route, previousRoute);
+    if (route is PopupRoute<dynamic>) return;
     if (!_hasInitialRoute) {
       _hasInitialRoute = true;
       return;
@@ -22,12 +23,16 @@ class NavigationRefreshObserver extends NavigatorObserver {
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     super.didPop(route, previousRoute);
+    if (route is PopupRoute<dynamic>) return;
     _showLoading();
   }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
+    if (newRoute is PopupRoute<dynamic> || oldRoute is PopupRoute<dynamic>) {
+      return;
+    }
     if (_hasInitialRoute) _showLoading();
   }
 

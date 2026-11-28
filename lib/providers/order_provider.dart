@@ -7,19 +7,16 @@ import '../models/order_model.dart';
 import '../services/firestore_service.dart';
 
 class OrderProvider extends ChangeNotifier {
-  OrderProvider.student(this._fs, String uid, this._email) : _uid = uid {
+  OrderProvider.student(this._fs, String uid) : _uid = uid {
     _listen(_fs.ordersForUser(uid));
   }
 
-  OrderProvider.staff(this._fs)
-      : _uid = null,
-        _email = null {
+  OrderProvider.staff(this._fs) : _uid = null {
     _listen(_fs.activeOrders());
   }
 
   final FirestoreService _fs;
   final String? _uid;
-  final String? _email;
   StreamSubscription<List<OrderModel>>? _sub;
 
   List<OrderModel> orders = [];
@@ -47,9 +44,7 @@ class OrderProvider extends ChangeNotifier {
     loading = true;
     error = null;
     notifyListeners();
-    _listen(
-      _uid == null ? _fs.activeOrders() : _fs.ordersForUser(_uid),
-    );
+    _listen(_uid == null ? _fs.activeOrders() : _fs.ordersForUser(_uid));
   }
 
   Future<void> placeOrder({
@@ -59,14 +54,15 @@ class OrderProvider extends ChangeNotifier {
   }) {
     return _fs.placeOrder(
       userId: _uid!,
-      userEmail: _email ?? '',
       items: lines
-          .map((l) => OrderItem(
-                itemId: l.item.id,
-                name: l.item.name,
-                price: l.item.price,
-                qty: l.qty,
-              ))
+          .map(
+            (l) => OrderItem(
+              itemId: l.item.id,
+              name: l.item.name,
+              price: l.item.effectivePrice,
+              qty: l.qty,
+            ),
+          )
           .toList(),
       total: total,
       pickupNote: note,
@@ -77,6 +73,9 @@ class OrderProvider extends ChangeNotifier {
     final next = OrderStatus.next(order.status);
     if (next != null) await _fs.updateStatus(order.id, next);
   }
+
+  Future<void> cancel(OrderModel order) =>
+      _fs.updateStatus(order.id, OrderStatus.cancelled);
 
   @override
   void dispose() {

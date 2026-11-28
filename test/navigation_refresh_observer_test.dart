@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_application_4/core/navigation_refresh_observer.dart';
+import 'package:flutter_application_4/widgets/molecules/role_dropdown.dart';
 
 void main() {
   testWidgets('shows a loading state for two seconds during navigation', (
@@ -50,5 +51,41 @@ void main() {
 
     expect(find.text('Destination'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('dropdown popup does not trigger the navigation loading state', (
+    tester,
+  ) async {
+    final observer = NavigationRefreshObserver();
+    var role = 'student';
+
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [observer],
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: NavigationLoadingBody(
+              loading: observer.isLoading,
+              child: RoleDropdown(
+                value: role,
+                onChanged: (value) => setState(() => role = value),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Staff member'), findsOneWidget);
+    expect(observer.isLoading.value, isFalse);
+
+    await tester.tap(find.text('Staff member'));
+    await tester.pumpAndSettle();
+
+    expect(role, 'staff');
+    expect(observer.isLoading.value, isFalse);
   });
 }

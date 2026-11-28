@@ -11,12 +11,16 @@ class CartProvider extends ChangeNotifier {
   double get total => _lines.values.fold(0.0, (sum, l) => sum + l.subtotal);
   bool get isEmpty => _lines.isEmpty;
 
-  void add(MenuItem item) {
+  void add(MenuItem item, {int quantity = 1}) {
+    if (quantity <= 0) {
+      throw ArgumentError.value(quantity, 'quantity', 'must be positive');
+    }
+
     final existing = _lines[item.id];
     if (existing == null) {
-      _lines[item.id] = CartLine(item, 1);
+      _lines[item.id] = CartLine(item, quantity);
     } else {
-      existing.qty += 1;
+      existing.qty += quantity;
     }
     notifyListeners();
   }

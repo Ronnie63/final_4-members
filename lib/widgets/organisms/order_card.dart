@@ -22,30 +22,44 @@ class OrderCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(
-              child: Text(
-                showCustomer ? order.userEmail : 'Order #${order.shortId}',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    showCustomer
+                        ? order.customerName
+                        : 'Order #${order.shortId}',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                StatusChip(order.status),
+              ],
             ),
-            StatusChip(order.status),
-          ]),
-          const SizedBox(height: 8),
-          for (final i in order.items) Text('${i.qty}x ${i.name}'),
-          if (order.pickupNote.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text('Pickup: ${order.pickupNote}',
-                style: const TextStyle(fontStyle: FontStyle.italic)),
+            const SizedBox(height: 8),
+            for (final i in order.items) Text('${i.qty}x ${i.name}'),
+            if (order.pickupNote.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Pickup: ${order.pickupNote}',
+                style: const TextStyle(fontStyle: FontStyle.italic),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                PesoText(
+                  order.total,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const Spacer(),
+                ?action,
+              ],
+            ),
           ],
-          const SizedBox(height: 8),
-          Row(children: [
-            PesoText(order.total, style: const TextStyle(fontWeight: FontWeight.bold)),
-            const Spacer(),
-            if(action != null) action!, 
-          ]),
-        ]),
+        ),
       ),
     );
   }

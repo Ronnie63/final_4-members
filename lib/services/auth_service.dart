@@ -22,13 +22,13 @@ class AuthService {
     final user = credential.user!;
     try {
       await _db.collection('users').doc(user.uid).set({
-        'name': name.trim(),
+        'fullname': name.trim(),
         'email': user.email ?? email.trim(),
         'role': role,
         'phone': '',
         'address': '',
-        'photoUrl': '',
-        'createdAt': FieldValue.serverTimestamp(),
+        'photo_url': '',
+        'created_at': FieldValue.serverTimestamp(),
       });
     } on FirebaseException {
       try {
@@ -58,7 +58,11 @@ class AuthService {
       }
       return {
         'email': user.email ?? email.trim(),
-        'name': (data['name'] as String?) ?? user.displayName ?? email.trim(),
+        'name':
+            (data['fullname'] as String?) ??
+            (data['name'] as String?) ??
+            user.displayName ??
+            email.trim(),
         'uid': user.uid,
       };
     } on FirebaseException {

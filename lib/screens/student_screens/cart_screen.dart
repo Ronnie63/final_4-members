@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../providers/cart_provider.dart';
-import '../providers/order_provider.dart';
-import '../widgets/atoms/empty_state.dart';
-import '../widgets/molecules/cart_tile.dart';
-import '../widgets/organisms/cart_summary.dart';
+import '../../providers/cart_provider.dart';
+import '../../providers/order_provider.dart';
+import '../../widgets/atoms/empty_state.dart';
+import '../../widgets/molecules/cart_tile.dart';
+import '../../widgets/organisms/cart_summary.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -37,9 +37,13 @@ class _CartScreenState extends State<CartScreen> {
       if (!mounted) return;
       cart.clear();
       _note.clear();
-      messenger.showSnackBar(const SnackBar(content: Text('Order placed! Check My Orders.')));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Order placed! Check My Orders.')),
+      );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Failed to place order: $e')));
+      messenger.showSnackBar(
+        SnackBar(content: Text('Failed to place order: $e')),
+      );
     } finally {
       if (mounted) setState(() => _placing = false);
     }
@@ -50,23 +54,27 @@ class _CartScreenState extends State<CartScreen> {
     final cart = context.watch<CartProvider>();
     if (cart.isEmpty) return const EmptyState('Your cart is empty');
 
-    return Column(children: [
-      Expanded(
-        child: ListView(children: [
-          for (final line in cart.lines)
-            CartTile(
-              line: line,
-              onAdd: () => cart.add(line.item),
-              onRemove: () => cart.remove(line.item),
-            ),
-        ]),
-      ),
-      CartSummary(
-        noteController: _note,
-        total: cart.total,
-        placing: _placing,
-        onPlace: _place,
-      ),
-    ]);
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            children: [
+              for (final line in cart.lines)
+                CartTile(
+                  line: line,
+                  onAdd: () => cart.add(line.item),
+                  onRemove: () => cart.remove(line.item),
+                ),
+            ],
+          ),
+        ),
+        CartSummary(
+          noteController: _note,
+          total: cart.total,
+          placing: _placing,
+          onPlace: _place,
+        ),
+      ],
+    );
   }
 }

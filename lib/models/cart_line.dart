@@ -5,5 +5,5 @@ class CartLine {
   int qty;
   CartLine(this.item, this.qty);
 
-  double get subtotal => item.price * qty;
+  double get subtotal => item.effectivePrice * qty;
 }

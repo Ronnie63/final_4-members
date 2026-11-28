@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../providers/order_provider.dart';
-import '../widgets/atoms/empty_state.dart';
-import '../widgets/atoms/loading_state.dart';
-import '../widgets/organisms/order_card.dart';
+import '../../providers/order_provider.dart';
+import '../../widgets/atoms/empty_state.dart';
+import '../../widgets/atoms/loading_state.dart';
+import '../../widgets/organisms/order_card.dart';
 
 class OrdersScreen extends StatelessWidget {
   const OrdersScreen({super.key});

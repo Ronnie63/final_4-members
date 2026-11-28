@@ -7,9 +7,9 @@ import 'providers/auth_provider.dart';
 import 'providers/cart_provider.dart';
 import 'providers/menu_provider.dart';
 import 'providers/order_provider.dart';
-import 'screens/login_screen.dart';
-import 'screens/staff_home.dart';
-import 'screens/student_home.dart';
+import 'screens/guest_home.dart';
+import 'screens/staff_screens/staff_home.dart';
+import 'screens/student_screens/student_home.dart';
 import 'services/auth_service.dart';
 import 'services/firestore_service.dart';
 import 'widgets/atoms/loading_state.dart';
@@ -52,7 +52,11 @@ class AuthGate extends StatelessWidget {
           body: Center(child: LoadingState(onRefresh: auth.refresh)),
         );
       case AuthStatus.signedOut:
-        return const LoginScreen();
+        return ChangeNotifierProvider(
+          key: const ValueKey('guest'),
+          create: (_) => MenuProvider(fs),
+          child: const GuestHome(),
+        );
       case AuthStatus.student:
         if (auth.user == null) {
           return Scaffold(
@@ -65,11 +69,7 @@ class AuthGate extends StatelessWidget {
             ChangeNotifierProvider(create: (_) => MenuProvider(fs)),
             ChangeNotifierProvider(create: (_) => CartProvider()),
             ChangeNotifierProvider(
-              create: (_) => OrderProvider.student(
-                fs,
-                auth.user!.uid,
-                auth.user!.email ?? '',
-              ),
+              create: (_) => OrderProvider.student(fs, auth.user!.uid),
             ),
           ],
           child: const StudentHome(),

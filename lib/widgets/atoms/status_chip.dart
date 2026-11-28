@@ -12,6 +12,7 @@ class StatusChip extends StatelessWidget {
       OrderStatus.pending => Colors.grey,
       OrderStatus.preparing => Colors.blue,
       OrderStatus.ready => Colors.green,
+      OrderStatus.cancelled => Colors.red,
       _ => Colors.black54,
     };
     return Chip(

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../core/navigation_refresh_observer.dart';
-import '../providers/auth_provider.dart';
-import '../providers/cart_provider.dart';
-import 'user_profile_screen.dart';
+import '../../core/navigation_refresh_observer.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/cart_provider.dart';
+import '../../widgets/molecules/profile_avatar.dart';
+import '../../widgets/organisms/canteen_app_bar.dart';
+import '../user_profile_screen.dart';
 import 'cart_screen.dart';
 import 'menu_screen.dart';
 import 'orders_screen.dart';
@@ -45,17 +47,18 @@ class _StudentHomeState extends State<StudentHome> {
     final cartCount = context.watch<CartProvider>().count;
     final user = context.watch<AuthProvider>().user;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('CanteenGo'),
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-        notificationPredicate: (_) => false,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
+      appBar: CanteenAppBar(
+        title: 'CanteenGo',
         actions: [
           IconButton(
             tooltip: 'User profile',
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const UserProfileScreen()),
+              MaterialPageRoute(
+                builder: (_) => UserProfileScreen(
+                  onCartPressed: () => _selectTab(1),
+                  onOrdersPressed: () => _selectTab(2),
+                ),
+              ),
             ),
             icon: UserProfileAvatar(
               uid: user?.uid ?? '',

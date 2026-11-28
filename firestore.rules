@@ -17,24 +17,49 @@ service cloud.firestore {
         ).data.role == 'staff';
     }
 
-    function validMenuItem(data) {
-      return data.keys().hasOnly(['name', 'category', 'price', 'available'])
-        && data.keys().hasAll(['name', 'category', 'price', 'available'])
+    function validMenuItemValues(data) {
+      return data.keys().hasAll(['name', 'category', 'price'])
         && data.name is string
+        && data.name.size() > 0
         && data.category is string
+        && data.category.size() > 0
         && data.price is number
-        && data.available is bool;
+        && data.price > 0
+        && (!('description' in data) || data.description is string)
+        && (!('image_url' in data) || data.image_url is string)
+        && (!('available' in data) || data.available is bool)
+        && (!('is_available' in data) || data.is_available is bool)
+        && (!('discounted_price' in data)
+          || (data.discounted_price is number
+            && data.discounted_price > 0
+            && data.discounted_price < data.price))
+        && (!('created_at' in data) || data.created_at is timestamp)
+        && (!('updated_at' in data) || data.updated_at is timestamp);
+    }
+
+    function validMenuItem(data) {
+      return data.keys().hasOnly([
+          'name', 'description', 'category', 'price', 'image_url',
+          'is_available', 'created_at', 'updated_at', 'discounted_price'
+        ])
+        && validMenuItemValues(data);
     }
 
     function validUserProfileUpdate() {
       let changed = request.resource.data.diff(resource.data).affectedKeys();
-      return changed.hasOnly(['name', 'phone', 'address', 'photoUrl'])
+      return changed.hasOnly([
+          'fullname', 'name', 'phone', 'address', 'photo_url', 'photoUrl'
+        ])
+        && (!changed.hasAny(['fullname'])
+          || request.resource.data.fullname is string)
         && (!changed.hasAny(['name'])
           || request.resource.data.name is string)
         && (!changed.hasAny(['phone'])
           || request.resource.data.phone is string)
         && (!changed.hasAny(['address'])
           || request.resource.data.address is string)
+        && (!changed.hasAny(['photo_url'])
+          || request.resource.data.photo_url is string)
         && (!changed.hasAny(['photoUrl'])
           || request.resource.data.photoUrl is string);
     }
@@ -43,52 +68,75 @@ service cloud.firestore {
       allow get: if ownsUser(userId);
       allow create: if ownsUser(userId)
         && request.resource.data.keys().hasOnly([
-          'name', 'email', 'role', 'phone', 'address', 'photoUrl', 'createdAt'
+          'fullname', 'email', 'role', 'phone', 'address', 'photo_url',
+          'created_at'
         ])
         && request.resource.data.keys().hasAll([
-          'name', 'email', 'role', 'phone', 'address', 'photoUrl', 'createdAt'
+          'fullname', 'email', 'role', 'phone', 'address', 'photo_url',
+          'created_at'
         ])
-        && request.resource.data.name is string
+        && request.resource.data.fullname is string
         && request.resource.data.email is string
         && request.resource.data.role in ['student', 'staff']
         && request.resource.data.phone is string
         && request.resource.data.address is string
-        && request.resource.data.photoUrl is string;
+        && request.resource.data.photo_url is string
+        && request.resource.data.created_at == request.time;
       allow update: if ownsUser(userId) && validUserProfileUpdate();
     }
 
     match /menu_items/{menuId} {
-      allow read: if signedIn();
-      allow create: if isStaff() && validMenuItem(request.resource.data);
+      allow read: if true;
+      allow create: if isStaff()
+        && validMenuItem(request.resource.data)
+        && request.resource.data.keys().hasAll([
+          'name', 'description', 'category', 'price', 'image_url',
+          'is_available', 'created_at', 'updated_at'
+        ])
+        && request.resource.data.created_at == request.time
+        && request.resource.data.updated_at == request.time;
       allow update: if isStaff()
-        && validMenuItem(request.resource.data);
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'name', 'description', 'category', 'price', 'image_url',
+            'is_available', 'discounted_price', 'updated_at'
+          ])
+        && validMenuItemValues(request.resource.data)
+        && request.resource.data.updated_at == request.time;
       allow delete: if isStaff();
     }
 
     match /orders/{orderId} {
       allow read: if signedIn()
-        && (isStaff() || resource.data.userId == request.auth.uid);
+        && (isStaff()
+          || resource.data.user_id == request.auth.uid
+          || resource.data.userId == request.auth.uid);
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly([
-          'userId', 'userEmail', 'items', 'total', 'pickupNote', 'status',
-          'createdAt'
+          'user_id', 'customer_name', 'order_number', 'items', 'status',
+          'total_amount', 'pickup_notes', 'payment_status', 'created_at',
+          'updated_at'
         ])
         && request.resource.data.keys().hasAll([
-          'userId', 'userEmail', 'items', 'total', 'pickupNote', 'status',
-          'createdAt'
+          'user_id', 'customer_name', 'order_number', 'items', 'status',
+          'total_amount', 'pickup_notes', 'payment_status', 'created_at',
+          'updated_at'
         ])
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.userEmail is string
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.customer_name is string
+        && request.resource.data.order_number == orderId
         && request.resource.data.items is list
-        && request.resource.data.total is number
-        && request.resource.data.total >= 0
-        && request.resource.data.pickupNote is string
+        && request.resource.data.total_amount is number
+        && request.resource.data.total_amount >= 0
+        && request.resource.data.pickup_notes is string
         && request.resource.data.status == 'pending'
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.payment_status == 'pending'
+        && request.resource.data.created_at == request.time
+        && request.resource.data.updated_at == request.time;
       allow update: if (
         isStaff()
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['status'])
+          .hasOnly(['status', 'updated_at'])
         && (
           (resource.data.status == 'pending'
             && request.resource.data.status == 'preparing')
@@ -96,18 +144,25 @@ service cloud.firestore {
             && request.resource.data.status == 'ready')
           || (resource.data.status == 'ready'
             && request.resource.data.status == 'completed')
+          || (resource.data.status in ['pending', 'preparing', 'ready']
+            && request.resource.data.status == 'cancelled')
         )
+        && request.resource.data.updated_at == request.time
       ) || (
         signedIn()
-        && resource.data.userId == request.auth.uid
+        && (resource.data.user_id == request.auth.uid
+          || resource.data.userId == request.auth.uid)
         && resource.data.status == 'pending'
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['pickupNote'])
-        && request.resource.data.pickupNote is string
+          .hasOnly(['pickup_notes', 'pickupNote', 'updated_at'])
+        && (request.resource.data.pickup_notes is string
+          || request.resource.data.pickupNote is string)
+        && request.resource.data.updated_at == request.time
       );
       allow delete: if isStaff() || (
         signedIn()
-        && resource.data.userId == request.auth.uid
+        && (resource.data.user_id == request.auth.uid
+          || resource.data.userId == request.auth.uid)
         && resource.data.status == 'pending'
       );
     }

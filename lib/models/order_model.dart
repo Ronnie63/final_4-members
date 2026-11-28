@@ -5,6 +5,7 @@ class OrderStatus {
   static const preparing = 'preparing';
   static const ready = 'ready';
   static const completed = 'completed';
+  static const cancelled = 'cancelled';
 
   static const active = [pending, preparing, ready];
 
@@ -36,49 +37,69 @@ class OrderItem {
   });
 
   factory OrderItem.fromMap(Map<String, dynamic> m) => OrderItem(
-        itemId: m['itemId'] ?? '',
-        name: m['name'] ?? '',
-        price: (m['price'] ?? 0).toDouble(),
-        qty: (m['qty'] ?? 1) is int ? m['qty'] as int : (m['qty'] as num).toInt(),
-      );
+    itemId: m['item_id'] ?? m['itemId'] ?? '',
+    name: m['name'] ?? '',
+    price: (m['price'] ?? 0).toDouble(),
+    qty: ((m['quantity'] ?? m['qty'] ?? 1) as num).toInt(),
+  );
 
-  Map<String, dynamic> toMap() =>
-      {'itemId': itemId, 'name': name, 'price': price, 'qty': qty};
+  Map<String, dynamic> toMap() => {
+    'item_id': itemId,
+    'name': name,
+    'price': price,
+    'quantity': qty,
+  };
 }
 
 class OrderModel {
   final String id;
-  final String userEmail;
+  final String orderNumber;
+  final String customerName;
   final List<OrderItem> items;
   final double total;
   final String pickupNote;
   final String status;
+  final String paymentStatus;
   final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   const OrderModel({
     required this.id,
-    required this.userEmail,
+    required this.orderNumber,
+    required this.customerName,
     required this.items,
     required this.total,
     required this.pickupNote,
     required this.status,
+    required this.paymentStatus,
     required this.createdAt,
+    required this.updatedAt,
   });
 
-  String get shortId => id.length > 5 ? id.substring(0, 5).toUpperCase() : id;
+  String get shortId {
+    final number = orderNumber.isEmpty ? id : orderNumber;
+    return number.length > 5 ? number.substring(0, 5).toUpperCase() : number;
+  }
 
   factory OrderModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data()!;
     return OrderModel(
       id: doc.id,
-      userEmail: d['userEmail'] ?? '',
+      orderNumber: d['order_number'] ?? doc.id,
+      customerName: d['customer_name'] ?? d['userEmail'] ?? '',
       items: ((d['items'] as List?) ?? [])
           .map((e) => OrderItem.fromMap(Map<String, dynamic>.from(e as Map)))
           .toList(),
-      total: (d['total'] ?? 0).toDouble(),
-      pickupNote: d['pickupNote'] ?? '',
+      total: (d['total_amount'] ?? d['total'] ?? 0).toDouble(),
+      pickupNote: d['pickup_notes'] ?? d['pickupNote'] ?? '',
       status: d['status'] ?? OrderStatus.pending,
-      createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
+      paymentStatus: d['payment_status'] ?? 'pending',
+      createdAt:
+          (d['created_at'] as Timestamp?)?.toDate() ??
+          (d['createdAt'] as Timestamp?)?.toDate(),
+      updatedAt:
+          (d['updated_at'] as Timestamp?)?.toDate() ??
+          (d['updatedAt'] as Timestamp?)?.toDate(),
     );
   }
 }

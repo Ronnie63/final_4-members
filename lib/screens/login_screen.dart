@@ -8,7 +8,10 @@ import '../screens/register_screen.dart';
 import '../widgets/organisms/login_form.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.popOnSuccess = false});
+
+  final bool popOnSuccess;
+
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -37,6 +40,9 @@ class _LoginScreenState extends State<LoginScreen> {
         name: result['name']!,
         uid: result['uid']!,
       );
+      if (mounted && widget.popOnSuccess) {
+        Navigator.of(context).pop();
+      }
     }
   }
 
