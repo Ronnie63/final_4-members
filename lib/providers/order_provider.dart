@@ -18,33 +18,57 @@ class OrderProvider extends ChangeNotifier {
   final FirestoreService _fs;
   final String? _uid;
   StreamSubscription<List<OrderModel>>? _sub;
+  Future<void>? _refreshing;
+  Completer<void>? _refreshCompleter;
 
   List<OrderModel> orders = [];
   bool loading = true;
   String? error;
 
-  void _listen(Stream<List<OrderModel>> stream) {
+  void _listen(Stream<List<OrderModel>> stream, {VoidCallback? onFirstEvent}) {
     _sub = stream.listen(
       (data) {
         orders = data;
         loading = false;
         error = null;
         notifyListeners();
+        onFirstEvent?.call();
       },
       onError: (e) {
         error = e.toString();
         loading = false;
         notifyListeners();
+        onFirstEvent?.call();
       },
     );
   }
 
-  void refresh() {
-    _sub?.cancel();
+  Future<void> refresh() {
+    final refreshing = _refreshing;
+    if (refreshing != null) return refreshing;
+
+    final attempt = _restartStream();
+    _refreshing = attempt;
+    return attempt.whenComplete(() {
+      if (identical(_refreshing, attempt)) _refreshing = null;
+    });
+  }
+
+  Future<void> _restartStream() async {
+    await _sub?.cancel();
     loading = true;
     error = null;
     notifyListeners();
-    _listen(_uid == null ? _fs.activeOrders() : _fs.ordersForUser(_uid));
+    final firstEvent = Completer<void>();
+    _refreshCompleter = firstEvent;
+    _listen(
+      _uid == null ? _fs.activeOrders() : _fs.ordersForUser(_uid),
+      onFirstEvent: () {
+        if (!firstEvent.isCompleted) firstEvent.complete();
+      },
+    );
+    await firstEvent.future;
+    if (identical(_refreshCompleter, firstEvent)) _refreshCompleter = null;
   }
 
   Future<void> placeOrder({
@@ -79,6 +103,9 @@ class OrderProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (!(_refreshCompleter?.isCompleted ?? true)) {
+      _refreshCompleter!.complete();
+    }
     _sub?.cancel();
     super.dispose();
   }

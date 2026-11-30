@@ -42,4 +42,39 @@ void main() {
 
     expect(() => CartProvider().add(item, quantity: 0), throwsArgumentError);
   });
+
+  test(
+    'cart refresh syncs updated menu item details without losing quantity',
+    () {
+      const original = MenuItem(
+        id: 'meal-1',
+        name: 'Chicken Adobo',
+        description: '',
+        category: 'Meals',
+        price: 65,
+        available: true,
+        imageUrl: '',
+        createdAt: null,
+        updatedAt: null,
+      );
+      const updated = MenuItem(
+        id: 'meal-1',
+        name: 'Chicken Adobo',
+        description: '',
+        category: 'Meals',
+        price: 75,
+        available: true,
+        imageUrl: '',
+        createdAt: null,
+        updatedAt: null,
+      );
+      final cart = CartProvider()..add(original, quantity: 2);
+
+      cart.syncMenu([updated]);
+
+      expect(cart.lines.single.item, same(updated));
+      expect(cart.count, 2);
+      expect(cart.total, 150);
+    },
+  );
 }

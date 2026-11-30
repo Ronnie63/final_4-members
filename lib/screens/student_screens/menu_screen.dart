@@ -7,7 +7,8 @@ import '../../providers/menu_provider.dart';
 import '../../widgets/atoms/empty_state.dart';
 import '../../widgets/atoms/loading_state.dart';
 import '../../widgets/organisms/add_ons_dialog.dart';
-import '../../widgets/organisms/menu_item_card.dart';
+import '../../widgets/organisms/menu_category_section.dart';
+import '../../widgets/organisms/refreshable_stream_body.dart';
 
 class MenuScreen extends StatelessWidget {
   const MenuScreen({super.key, this.allowOrdering = true});
@@ -17,20 +18,6 @@ class MenuScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final menu = context.watch<MenuProvider>();
-    if (menu.loading) {
-      return Center(
-        child: LoadingState(
-          showIndicator: false,
-          message: 'Loading menu...',
-          onRefresh: menu.refresh,
-        ),
-      );
-    }
-    if (menu.error != null) return EmptyState('Error: ${menu.error}');
-    if (menu.items.isEmpty) {
-      return const EmptyState('Menu is empty. Ask canteen staff to add items.');
-    }
-
     final meals = _inCategory(menu.items, 'meals');
     final drinks = _inCategory(menu.items, 'drinks');
     final snacks = _inCategory(menu.items, 'snacks');
@@ -83,27 +70,46 @@ class MenuScreen extends StatelessWidget {
       return true;
     }
 
-    return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      children: [
-        _buildSection(context, 'Meals', meals, allowOrdering, openAddOns),
-        _buildSection(context, 'Drinks', drinks, allowOrdering, openAddOns),
-        _buildSection(context, 'Snacks', snacks, allowOrdering, openAddOns),
-        if (otherItems.isNotEmpty)
-          _buildSection(
-            context,
-            'Other items',
-            otherItems,
-            allowOrdering,
-            openAddOns,
-          ),
-      ],
+    return RefreshableStreamBody(
+      onRefresh: () async => menu.refresh(),
+      builder: (context, controller) {
+        final Widget? message = menu.loading
+            ? LoadingState(
+                showIndicator: false,
+                message: 'Loading menu...',
+                onRefresh: menu.refresh,
+              )
+            : menu.error != null
+            ? EmptyState('Error: ${menu.error}')
+            : menu.items.isEmpty
+            ? const EmptyState('Menu is empty. Ask canteen staff to add items.')
+            : null;
+
+        return ListView(
+          controller: controller,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          children: [
+            if (message != null)
+              SizedBox(
+                height: MediaQuery.sizeOf(context).height * 0.65,
+                child: message,
+              )
+            else ...[
+              _buildSection(context, 'Meals', meals, openAddOns),
+              _buildSection(context, 'Drinks', drinks, openAddOns),
+              _buildSection(context, 'Snacks', snacks, openAddOns),
+              if (otherItems.isNotEmpty)
+                _buildSection(context, 'Other items', otherItems, openAddOns),
+            ],
+          ],
+        );
+      },
     );
   }
 
-  List<MenuItem> _inCategory(List<MenuItem> items, String category) => items
-      .where((item) => _isCategory(item.category, category))
-      .toList();
+  List<MenuItem> _inCategory(List<MenuItem> items, String category) =>
+      items.where((item) => _isCategory(item.category, category)).toList();
 
   bool _isCategory(String value, String category) {
     final tokens = value
@@ -130,46 +136,23 @@ class MenuScreen extends StatelessWidget {
     BuildContext context,
     String title,
     List<MenuItem> items,
-    bool canOrder,
     Future<bool> Function(MenuItem, int) openAddOns,
   ) {
-    if (items.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+    return MenuCategorySection(
+      title: title,
+      items: items,
+      allowOrdering: allowOrdering,
+      supportsAddOns: (item) => _isCategory(item.category, 'meals'),
+      onAddMore: openAddOns,
+      onAdd: (item, quantity) {
+        context.read<CartProvider>().add(item, quantity: quantity);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$quantity ${item.name} added'),
+            duration: const Duration(milliseconds: 800),
           ),
-        ),
-        for (final item in items)
-          MenuItemCard(
-            key: ValueKey(item.id),
-            item: item,
-            allowOrdering: canOrder,
-            onAdd: canOrder
-                ? (quantity) {
-                    context.read<CartProvider>().add(
-                      item,
-                      quantity: quantity,
-                    );
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('$quantity ${item.name} added'),
-                        duration: const Duration(milliseconds: 800),
-                      ),
-                    );
-                  }
-                : null,
-            onAddMore: canOrder && _isCategory(item.category, 'meals')
-                ? (quantity) => openAddOns(item, quantity)
-                : null,
-          ),
-      ],
+        );
+      },
     );
   }
 }

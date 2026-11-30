@@ -22,7 +22,7 @@ class _MenuProvider extends ChangeNotifier implements MenuProvider {
   String? error;
 
   @override
-  void refresh() {}
+  Future<void> refresh() async {}
 
   @override
   Future<void> setAvailability(String id, bool value) async {}

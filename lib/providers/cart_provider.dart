@@ -37,4 +37,18 @@ class CartProvider extends ChangeNotifier {
     _lines.clear();
     notifyListeners();
   }
+
+  void syncMenu(Iterable<MenuItem> items) {
+    final itemsById = {for (final item in items) item.id: item};
+    var changed = false;
+    for (final entry in _lines.entries.toList()) {
+      final updatedItem = itemsById[entry.key];
+      if (updatedItem == null || identical(entry.value.item, updatedItem)) {
+        continue;
+      }
+      _lines[entry.key] = CartLine(updatedItem, entry.value.qty);
+      changed = true;
+    }
+    if (changed) notifyListeners();
+  }
 }

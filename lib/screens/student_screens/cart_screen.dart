@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/cart_provider.dart';
+import '../../providers/menu_provider.dart';
 import '../../providers/order_provider.dart';
 import '../../widgets/atoms/empty_state.dart';
 import '../../widgets/molecules/cart_tile.dart';
 import '../../widgets/organisms/cart_summary.dart';
+import '../../widgets/organisms/refreshable_stream_body.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -52,28 +54,44 @@ class _CartScreenState extends State<CartScreen> {
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
-    if (cart.isEmpty) return const EmptyState('Your cart is empty');
 
     return Column(
       children: [
         Expanded(
-          child: ListView(
-            children: [
-              for (final line in cart.lines)
-                CartTile(
-                  line: line,
-                  onAdd: () => cart.add(line.item),
-                  onRemove: () => cart.remove(line.item),
-                ),
-            ],
+          child: RefreshableStreamBody(
+            onRefresh: () async {
+              final menu = context.read<MenuProvider>();
+              await menu.refresh();
+              if (context.mounted) cart.syncMenu(menu.items);
+            },
+            builder: (context, controller) => ListView(
+              controller: controller,
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: cart.isEmpty
+                  ? [
+                      SizedBox(
+                        height: MediaQuery.sizeOf(context).height * 0.65,
+                        child: const EmptyState('Your cart is empty'),
+                      ),
+                    ]
+                  : [
+                      for (final line in cart.lines)
+                        CartTile(
+                          line: line,
+                          onAdd: () => cart.add(line.item),
+                          onRemove: () => cart.remove(line.item),
+                        ),
+                    ],
+            ),
           ),
         ),
-        CartSummary(
-          noteController: _note,
-          total: cart.total,
-          placing: _placing,
-          onPlace: _place,
-        ),
+        if (!cart.isEmpty)
+          CartSummary(
+            noteController: _note,
+            total: cart.total,
+            placing: _placing,
+            onPlace: _place,
+          ),
       ],
     );
   }
