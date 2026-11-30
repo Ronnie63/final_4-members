@@ -23,7 +23,7 @@ class MenuItemCard extends StatefulWidget {
 }
 
 class _MenuItemCardState extends State<MenuItemCard> {
-  int _quantity = 0;
+  int _quantity = 1;
 
   bool get _isMeal {
     final category = widget.item.category.trim().toLowerCase();
@@ -34,14 +34,14 @@ class _MenuItemCardState extends State<MenuItemCard> {
     final onAddMore = widget.onAddMore;
     if (onAddMore == null) return;
     final added = await onAddMore(_quantity > 0 ? _quantity : 1);
-    if (added && mounted) setState(() => _quantity = 0);
+    if (added && mounted) setState(() => _quantity = 1);
   }
 
   void _addToCart() {
     final onAdd = widget.onAdd;
     if (onAdd == null || _quantity == 0) return;
     onAdd(_quantity);
-    setState(() => _quantity = 0);
+    setState(() => _quantity = 1);
   }
 
   @override

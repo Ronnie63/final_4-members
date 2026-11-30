@@ -26,7 +26,7 @@ MenuItem testItem({
 
 void main() {
   testWidgets(
-    'menu card quantity increments, decrements, and adds selected qty',
+    'menu card starts at one and resets to one after adding selected qty',
     (tester) async {
       int? addedQuantity;
       await tester.pumpWidget(
@@ -46,6 +46,7 @@ void main() {
       );
       expect(find.text('Sold out'), findsNothing);
       expect(find.text('Discounted'), findsNothing);
+      expect(find.text('1'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Add one Chicken Adobo'));
       await tester.pump();
@@ -54,11 +55,11 @@ void main() {
       await tester.tap(find.byTooltip('Remove one Chicken Adobo'));
       await tester.pump();
 
-      expect(find.text('1'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
       await tester.tap(find.text('Add to cart'));
       await tester.pump();
-      expect(addedQuantity, 1);
-      expect(find.text('0'), findsOneWidget);
+      expect(addedQuantity, 2);
+      expect(find.text('1'), findsOneWidget);
     },
   );
 
