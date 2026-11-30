@@ -8,6 +8,15 @@ class OrderStatus {
   static const cancelled = 'cancelled';
 
   static const active = [pending, preparing, ready];
+  static const studentCancelable = [pending, preparing];
+  static const filters = [
+    'all',
+    pending,
+    preparing,
+    ready,
+    completed,
+    cancelled,
+  ];
 
   static String? next(String current) {
     switch (current) {
@@ -21,6 +30,13 @@ class OrderStatus {
         return null;
     }
   }
+}
+
+enum OrderCancellationResult {
+  cancelled,
+  alreadyReady,
+  alreadyCompleted,
+  noLongerCancelable,
 }
 
 class OrderItem {
@@ -54,7 +70,11 @@ class OrderItem {
 class OrderModel {
   final String id;
   final String orderNumber;
+  final String userId;
   final String customerName;
+  final String customerEmail;
+  final String customerPhone;
+  final String customerAddress;
   final List<OrderItem> items;
   final double total;
   final String pickupNote;
@@ -66,7 +86,11 @@ class OrderModel {
   const OrderModel({
     required this.id,
     required this.orderNumber,
+    this.userId = '',
     required this.customerName,
+    this.customerEmail = '',
+    this.customerPhone = '',
+    this.customerAddress = '',
     required this.items,
     required this.total,
     required this.pickupNote,
@@ -81,12 +105,47 @@ class OrderModel {
     return number.length > 5 ? number.substring(0, 5).toUpperCase() : number;
   }
 
+  OrderModel withStudentProfile(Map<String, dynamic>? profile) => OrderModel(
+    id: id,
+    orderNumber: orderNumber,
+    userId: userId,
+    customerName: _profileString(profile, ['fullname', 'name']) ?? customerName,
+    customerEmail: _profileValue(profile, 'email') ?? customerEmail,
+    customerPhone: _profileValue(profile, 'phone') ?? customerPhone,
+    customerAddress: _profileValue(profile, 'address') ?? customerAddress,
+    items: items,
+    total: total,
+    pickupNote: pickupNote,
+    status: status,
+    paymentStatus: paymentStatus,
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+  );
+
   factory OrderModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data()!;
     return OrderModel(
       id: doc.id,
       orderNumber: d['order_number'] ?? doc.id,
+      userId: _profileString(d, ['user_id', 'userId']) ?? '',
       customerName: d['customer_name'] ?? d['userEmail'] ?? '',
+      customerEmail:
+          _profileString(d, [
+            'customer_email',
+            'customerEmail',
+            'email',
+            'userEmail',
+          ]) ??
+          '',
+      customerPhone:
+          _profileString(d, ['customer_phone', 'customerPhone', 'phone']) ?? '',
+      customerAddress:
+          _profileString(d, [
+            'customer_address',
+            'customerAddress',
+            'address',
+          ]) ??
+          '',
       items: ((d['items'] as List?) ?? [])
           .map((e) => OrderItem.fromMap(Map<String, dynamic>.from(e as Map)))
           .toList(),
@@ -102,4 +161,17 @@ class OrderModel {
           (d['updatedAt'] as Timestamp?)?.toDate(),
     );
   }
+}
+
+String? _profileString(Map<String, dynamic>? data, List<String> keys) {
+  for (final key in keys) {
+    final value = data?[key];
+    if (value is String && value.trim().isNotEmpty) return value.trim();
+  }
+  return null;
+}
+
+String? _profileValue(Map<String, dynamic>? data, String key) {
+  final value = data?[key];
+  return value is String ? value.trim() : null;
 }

@@ -65,35 +65,17 @@ class _AddOnsDialogState extends State<AddOnsDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Stack(
-                      children: [
-                        MenuItemImage(
-                          item: widget.meal,
-                          width: double.infinity,
-                          height: 156,
-                          borderRadius: 22,
-                        ),
-                        Positioned(
-                          top: 4,
-                          right: 4,
-                          child: Material(
-                            color: Theme.of(context).colorScheme.surface,
-                            shape: const CircleBorder(),
-                            child: IconButton(
-                              tooltip: 'Close add-ons',
-                              onPressed: () => Navigator.of(context).pop(),
-                              icon: const Icon(Icons.close),
-                            ),
-                          ),
-                        ),
-                      ],
+                    MenuItemImage(
+                      item: widget.meal,
+                      width: double.infinity,
+                      height: 156,
+                      borderRadius: 22,
                     ),
                     const SizedBox(height: 12),
                     Text(
                       widget.meal.name,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w900,
-                          ),
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 12),
                     _buildSection('Drinks', widget.drinks),
@@ -118,16 +100,28 @@ class _AddOnsDialogState extends State<AddOnsDialog> {
                       ),
                       PesoText(
                         _total,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  FilledButton(
-                    onPressed: _addToCart,
-                    child: const Text('Add to cart'),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: const Text('Cancel'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: _addToCart,
+                          child: const Text('Add to cart'),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

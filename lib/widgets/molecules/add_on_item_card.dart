@@ -56,9 +56,15 @@ class AddOnItemCard extends StatelessWidget {
             Text(
               '₱${item.price.toStringAsFixed(2)}',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    decoration: TextDecoration.lineThrough,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                decoration: TextDecoration.lineThrough,
+              ),
+            ),
+            Text(
+              item.discountDescription!,
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: Colors.green, fontWeight: FontWeight.w600),
+              textAlign: TextAlign.center,
             ),
           ] else
             PesoText(item.effectivePrice, style: priceStyle),

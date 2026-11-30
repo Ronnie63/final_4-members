@@ -107,21 +107,24 @@ class ProfileOverview extends StatelessWidget {
             if (isStudent &&
                 (onCartPressed != null || onOrdersPressed != null)) ...[
               const SizedBox(width: 12),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FilledButton.tonalIcon(
-                    onPressed: onCartPressed,
-                    icon: const Icon(Icons.shopping_cart_outlined),
-                    label: const Text('Cart'),
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton.tonalIcon(
-                    onPressed: onOrdersPressed,
-                    icon: const Icon(Icons.receipt_long_outlined),
-                    label: const Text('Orders'),
-                  ),
-                ],
+              IntrinsicWidth(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: onCartPressed,
+                      icon: const Icon(Icons.shopping_cart_outlined),
+                      label: const Text('Cart'),
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton.tonalIcon(
+                      onPressed: onOrdersPressed,
+                      icon: const Icon(Icons.receipt_long_outlined),
+                      label: const Text('Orders'),
+                    ),
+                  ],
+                ),
               ),
             ],
           ],

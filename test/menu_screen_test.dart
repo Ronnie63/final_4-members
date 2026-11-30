@@ -78,6 +78,11 @@ void main() {
   testWidgets('menu separates categories and only meals offer add-ons', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final provider = _MenuProvider([
       _item(id: 'meal', name: 'Rice Meal', category: 'Meals', price: 65),
       _item(id: 'drink', name: 'Iced Tea', category: 'Beverage', price: 20),
@@ -92,11 +97,60 @@ void main() {
     );
 
     expect(find.text('Meals'), findsOneWidget);
-    expect(find.text('Drinks'), findsOneWidget);
-    expect(find.text('Snacks'), findsOneWidget);
+    expect(find.text('Beverage'), findsOneWidget);
+    expect(find.text('Snack foods'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Meals')).dy,
+      lessThan(tester.getTopLeft(find.text('Beverage')).dy),
+    );
     final cards = tester.widgetList<MenuItemCard>(find.byType(MenuItemCard));
     expect(cards.length, 3);
     expect(cards.where((card) => card.onAddMore != null).length, 1);
+  });
+
+  testWidgets('staff menu search matches item price', (tester) async {
+    final provider = _MenuProvider([
+      _item(id: 'meal', name: 'Rice Meal', category: 'Meals', price: 65),
+      _item(id: 'drink', name: 'Iced Tea', category: 'Drinks', price: 20),
+    ]);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<MenuProvider>.value(
+        value: provider,
+        child: const MaterialApp(home: Scaffold(body: StaffMenuScreen())),
+      ),
+    );
+
+    expect(find.byTooltip('Sort'), findsNothing);
+    await tester.enterText(find.byType(TextField), '20');
+    await tester.pumpAndSettle();
+    expect(find.text('Iced Tea'), findsOneWidget);
+    expect(find.text('Rice Meal'), findsNothing);
+  });
+
+  testWidgets('student menu search filters items by category aliases', (
+    tester,
+  ) async {
+    final provider = _MenuProvider([
+      _item(id: 'meal', name: 'Rice Meal', category: 'Meals', price: 65),
+      _item(id: 'drink', name: 'Iced Tea', category: 'Beverage', price: 20),
+      _item(id: 'snack', name: 'Siomai', category: 'Snack foods', price: 35),
+    ]);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<MenuProvider>.value(
+        value: provider,
+        child: const MaterialApp(
+          home: Scaffold(body: MenuScreen(allowOrdering: false)),
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField), 'drinks');
+    await tester.pumpAndSettle();
+    expect(find.text('Iced Tea'), findsOneWidget);
+    expect(find.text('Rice Meal'), findsNothing);
+    expect(find.text('Siomai'), findsNothing);
   });
 
   testWidgets('meal card opens add-ons and adds meal plus selected drink', (

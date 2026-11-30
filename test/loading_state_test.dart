@@ -19,6 +19,23 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
+  testWidgets('shows a centered spinner with the loading message', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: LoadingState(message: 'Loading menu...', onRefresh: _noop),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Loading menu...'), findsOneWidget);
+  });
+
   testWidgets('shows refresh after two seconds and restarts the delay', (
     tester,
   ) async {
@@ -45,3 +62,5 @@ void main() {
     expect(find.text('Refresh'), findsNothing);
   });
 }
+
+void _noop() {}

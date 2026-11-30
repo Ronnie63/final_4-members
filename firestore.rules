@@ -33,6 +33,17 @@ service cloud.firestore {
           || (data.discounted_price is number
             && data.discounted_price > 0
             && data.discounted_price < data.price))
+        && ((!('discount_type' in data) && !('discount_value' in data))
+          || ('discount_type' in data
+            && 'discount_value' in data
+            && 'discounted_price' in data
+            && data.discount_type in ['amount', 'percent']
+            && data.discount_value is number
+            && data.discount_value > 0
+            && ((data.discount_type == 'amount'
+                && data.discount_value < data.price)
+              || (data.discount_type == 'percent'
+                && data.discount_value < 100))))
         && (!('created_at' in data) || data.created_at is timestamp)
         && (!('updated_at' in data) || data.updated_at is timestamp);
     }
@@ -40,7 +51,8 @@ service cloud.firestore {
     function validMenuItem(data) {
       return data.keys().hasOnly([
           'name', 'description', 'category', 'price', 'image_url',
-          'is_available', 'created_at', 'updated_at', 'discounted_price'
+          'is_available', 'created_at', 'updated_at', 'discounted_price',
+          'discount_type', 'discount_value'
         ])
         && validMenuItemValues(data);
     }
@@ -65,7 +77,7 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if ownsUser(userId);
+      allow get: if ownsUser(userId) || isStaff();
       allow create: if ownsUser(userId)
         && request.resource.data.keys().hasOnly([
           'fullname', 'email', 'role', 'phone', 'address', 'photo_url',
@@ -99,7 +111,8 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly([
             'name', 'description', 'category', 'price', 'image_url',
-            'is_available', 'discounted_price', 'updated_at'
+            'is_available', 'discounted_price', 'discount_type',
+            'discount_value', 'updated_at'
           ])
         && validMenuItemValues(request.resource.data)
         && request.resource.data.updated_at == request.time;
@@ -113,7 +126,8 @@ service cloud.firestore {
           || resource.data.userId == request.auth.uid);
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly([
-          'user_id', 'customer_name', 'order_number', 'items', 'status',
+          'user_id', 'customer_name', 'customer_email', 'customer_phone',
+          'customer_address', 'order_number', 'items', 'status',
           'total_amount', 'pickup_notes', 'payment_status', 'created_at',
           'updated_at'
         ])
@@ -129,6 +143,12 @@ service cloud.firestore {
         && request.resource.data.total_amount is number
         && request.resource.data.total_amount >= 0
         && request.resource.data.pickup_notes is string
+        && (!('customer_email' in request.resource.data)
+          || request.resource.data.customer_email is string)
+        && (!('customer_phone' in request.resource.data)
+          || request.resource.data.customer_phone is string)
+        && (!('customer_address' in request.resource.data)
+          || request.resource.data.customer_address is string)
         && request.resource.data.status == 'pending'
         && request.resource.data.payment_status == 'pending'
         && request.resource.data.created_at == request.time
@@ -152,12 +172,19 @@ service cloud.firestore {
         signedIn()
         && (resource.data.user_id == request.auth.uid
           || resource.data.userId == request.auth.uid)
-        && resource.data.status == 'pending'
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['pickup_notes', 'pickupNote', 'updated_at'])
-        && (request.resource.data.pickup_notes is string
-          || request.resource.data.pickupNote is string)
-        && request.resource.data.updated_at == request.time
+        && (
+          (resource.data.status in ['pending', 'preparing']
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'updated_at'])
+            && request.resource.data.status == 'cancelled'
+            && request.resource.data.updated_at == request.time)
+          || (resource.data.status == 'pending'
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['pickup_notes', 'pickupNote', 'updated_at'])
+            && (request.resource.data.pickup_notes is string
+              || request.resource.data.pickupNote is string)
+            && request.resource.data.updated_at == request.time)
+        )
       );
       allow delete: if isStaff() || (
         signedIn()

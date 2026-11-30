@@ -83,12 +83,18 @@ class _LoadingStateState extends State<LoadingState> {
         child: indicator,
       );
     }
-    if (widget.showIndicator && widget.onRefresh == null) return indicator;
+    if (widget.showIndicator &&
+        widget.onRefresh == null &&
+        widget.message == null) {
+      return indicator;
+    }
 
     final children = <Widget>[];
     if (widget.showIndicator) {
       children.add(indicator);
-    } else if (widget.message != null) {
+    }
+    if (widget.message != null) {
+      if (children.isNotEmpty) children.add(const SizedBox(height: 8));
       children.add(Text(widget.message!, textAlign: TextAlign.center));
     }
     if (_showRefreshButton) {

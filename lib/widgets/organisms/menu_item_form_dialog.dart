@@ -41,13 +41,15 @@ class _MenuItemFormDialogState extends State<MenuItemFormDialog> {
     _price = TextEditingController(text: item?.price.toString() ?? '');
     _discountValue = TextEditingController(
       text: item != null && item.isDiscounted
-          ? (item.price - item.discountedPrice!).toStringAsFixed(2)
+          ? (item.discountValue ?? item.price - item.discountedPrice!)
+                .toStringAsFixed(2)
           : '',
     );
     _imageUrl = TextEditingController(text: item?.imageUrl ?? '');
     _category = item?.category ?? 'Meals';
     _available = item?.available ?? true;
     _discountEnabled = item?.isDiscounted ?? false;
+    _discountMode = item?.discountType ?? 'amount';
   }
 
   @override
@@ -94,14 +96,15 @@ class _MenuItemFormDialogState extends State<MenuItemFormDialog> {
 
     final price = double.parse(_price.text.trim());
     double? discountedPrice;
+    double? discountValue;
     if (_discountEnabled) {
-      final discount = double.parse(_discountValue.text.trim());
-      if (!discount.isFinite) {
+      discountValue = double.parse(_discountValue.text.trim());
+      if (!discountValue.isFinite) {
         setState(() => _error = 'Enter a finite discount value.');
         return;
       }
-      if ((_discountMode == 'percent' && discount >= 100) ||
-          (_discountMode == 'amount' && discount >= price)) {
+      if ((_discountMode == 'percent' && discountValue >= 100) ||
+          (_discountMode == 'amount' && discountValue >= price)) {
         setState(() {
           _error = _discountMode == 'percent'
               ? 'The discount percentage must be less than 100%.'
@@ -109,7 +112,7 @@ class _MenuItemFormDialogState extends State<MenuItemFormDialog> {
         });
         return;
       }
-      discountedPrice = _discountedPrice(price, discount);
+      discountedPrice = _discountedPrice(price, discountValue);
       if (discountedPrice <= 0 || discountedPrice >= price) {
         setState(() {
           _error = 'The discount must reduce the price by at least ₱0.01.';
@@ -131,6 +134,8 @@ class _MenuItemFormDialogState extends State<MenuItemFormDialog> {
           category: _category,
           price: price,
           discountedPrice: discountedPrice,
+          discountType: _discountEnabled ? _discountMode : null,
+          discountValue: _discountEnabled ? discountValue : null,
           available: _available,
           imageUrl: _imageUrl.text.trim(),
           imageData: _imageData,

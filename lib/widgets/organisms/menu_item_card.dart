@@ -51,7 +51,7 @@ class _MenuItemCardState extends State<MenuItemCard> {
     final status = !item.available
         ? 'Sold out'
         : item.isDiscounted
-        ? 'Discounted'
+        ? item.discountDescription
         : null;
 
     return LayoutBuilder(
@@ -67,11 +67,7 @@ class _MenuItemCardState extends State<MenuItemCard> {
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-                  MenuItemImage(
-                    item: item,
-                    width: imageWidth,
-                    height: 164,
-                  ),
+                  MenuItemImage(item: item, width: imageWidth, height: 164),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -92,22 +88,30 @@ class _MenuItemCardState extends State<MenuItemCard> {
                             ),
                             if (status != null) ...[
                               const SizedBox(width: 6),
-                              DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: Colors.red,
-                                  borderRadius: BorderRadius.circular(20),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 160,
                                 ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 9,
-                                    vertical: 4,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: Colors.red,
+                                    borderRadius: BorderRadius.circular(20),
                                   ),
-                                  child: Text(
-                                    status,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 4,
+                                    ),
+                                    child: Text(
+                                      status,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -170,9 +174,9 @@ class _MenuItemCardState extends State<MenuItemCard> {
         Text(
           '₱${item.price.toStringAsFixed(2)}',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                decoration: TextDecoration.lineThrough,
-              ),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            decoration: TextDecoration.lineThrough,
+          ),
         ),
       ],
     );

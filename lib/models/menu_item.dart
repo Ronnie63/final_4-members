@@ -9,6 +9,8 @@ class MenuItem {
   final String category;
   final double price;
   final double? discountedPrice;
+  final String? discountType;
+  final double? discountValue;
   final bool available;
   final String imageUrl;
   final DateTime? createdAt;
@@ -21,6 +23,8 @@ class MenuItem {
     required this.category,
     required this.price,
     this.discountedPrice,
+    this.discountType,
+    this.discountValue,
     required this.available,
     required this.imageUrl,
     required this.createdAt,
@@ -35,6 +39,15 @@ class MenuItem {
       : price;
 
   bool get isDiscounted => effectivePrice < price;
+
+  String? get discountDescription {
+    if (!isDiscounted) return null;
+    if (discountType == 'percent' && discountValue != null) {
+      return 'Discounted by ${_formatDiscountValue(discountValue!)}%';
+    }
+    final amount = discountValue ?? price - effectivePrice;
+    return 'Discounted by ₱${amount.toStringAsFixed(2)}';
+  }
 
   factory MenuItem.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     return MenuItem.fromMap(id: doc.id, data: doc.data()!);
@@ -78,6 +91,11 @@ class MenuItem {
       category: _firstString([rawCategory]) ?? 'Others',
       price: _parsePrice(rawPrice),
       discountedPrice: rawDiscount is num ? rawDiscount.toDouble() : null,
+      discountType: (data['discount_type'] ?? data['discountType']) as String?,
+      discountValue: (data['discount_value'] ?? data['discountValue']) is num
+          ? ((data['discount_value'] ?? data['discountValue']) as num)
+                .toDouble()
+          : null,
       available: rawAvailability is bool ? rawAvailability : true,
       imageUrl: _firstString([rawImage]) ?? '',
       createdAt:
@@ -96,6 +114,8 @@ class MenuItemDraft {
     required this.category,
     required this.price,
     required this.discountedPrice,
+    this.discountType,
+    this.discountValue,
     required this.available,
     required this.imageUrl,
     this.imageData,
@@ -108,10 +128,20 @@ class MenuItemDraft {
   final String category;
   final double price;
   final double? discountedPrice;
+  final String? discountType;
+  final double? discountValue;
   final bool available;
   final String imageUrl;
   final Uint8List? imageData;
   final String? imageContentType;
+}
+
+String _formatDiscountValue(double value) {
+  if (value == value.roundToDouble()) return value.toInt().toString();
+  return value
+      .toStringAsFixed(2)
+      .replaceFirst(RegExp(r'0+$'), '')
+      .replaceFirst(RegExp(r'\.$'), '');
 }
 
 String? _firstString(List<Object?> values) {

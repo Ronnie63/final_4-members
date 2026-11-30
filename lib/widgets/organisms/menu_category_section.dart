@@ -11,6 +11,7 @@ class MenuCategorySection extends StatelessWidget {
     required this.onAdd,
     required this.supportsAddOns,
     required this.onAddMore,
+    this.showHeader = true,
     super.key,
   });
 
@@ -20,6 +21,7 @@ class MenuCategorySection extends StatelessWidget {
   final void Function(MenuItem item, int quantity) onAdd;
   final bool Function(MenuItem item) supportsAddOns;
   final Future<bool> Function(MenuItem item, int quantity) onAddMore;
+  final bool showHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -27,14 +29,15 @@ class MenuCategorySection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.bold),
+        if (showHeader)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text(
+              title,
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
           ),
-        ),
         for (final item in items)
           MenuItemCard(
             key: ValueKey(item.id),

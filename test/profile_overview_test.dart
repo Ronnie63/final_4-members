@@ -56,6 +56,10 @@ void main() {
     expect(find.byIcon(Icons.receipt_long_outlined), findsOneWidget);
     expect(find.text('Cart'), findsOneWidget);
     expect(find.text('Orders'), findsOneWidget);
+    expect(
+      tester.getSize(find.widgetWithText(FilledButton, 'Cart')).width,
+      tester.getSize(find.widgetWithText(FilledButton, 'Orders')).width,
+    );
   });
 
   testWidgets('staff profile shows a bold tomato badge without actions', (

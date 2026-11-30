@@ -55,4 +55,20 @@ void main() {
 
     expect(item.name, 'Spicy Chips');
   });
+
+  test('shows the saved percentage discount in the discount description', () {
+    final item = MenuItem.fromMap(
+      id: 'meal-1',
+      data: {
+        'name': 'Rice Meal',
+        'category': 'Meals',
+        'price': 100,
+        'discounted_price': 90,
+        'discount_type': 'percent',
+        'discount_value': 10,
+      },
+    );
+
+    expect(item.discountDescription, 'Discounted by 10%');
+  });
 }

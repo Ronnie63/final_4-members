@@ -80,6 +80,8 @@ void main() {
     expect(draft?.category, 'Meals');
     expect(draft?.price, 100);
     expect(draft?.discountedPrice, 90);
+    expect(draft?.discountType, 'amount');
+    expect(draft?.discountValue, 10);
     expect(draft?.imageUrl, 'https://example.com/pancit.png');
   });
 
@@ -93,5 +95,7 @@ void main() {
     );
 
     expect(draft?.discountedPrice, 85);
+    expect(draft?.discountType, 'percent');
+    expect(draft?.discountValue, 15);
   });
 }

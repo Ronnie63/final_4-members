@@ -62,7 +62,7 @@ void main() {
     },
   );
 
-  testWidgets('discounted card shows red status and styled prices', (
+  testWidgets('discount badge shows savings and prices are styled', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -76,8 +76,9 @@ void main() {
       ),
     );
 
-    expect(find.text('Discounted'), findsOneWidget);
+    expect(find.text('Discounted by ₱15.00'), findsOneWidget);
     expect(find.text('₱50.00'), findsOneWidget);
+    expect(find.text('Discounted'), findsNothing);
     final oldPrice = tester.widget<Text>(find.text('₱65.00'));
     expect(oldPrice.style?.decoration, TextDecoration.lineThrough);
     expect(
@@ -88,7 +89,7 @@ void main() {
     );
     final badge = tester.widget<DecoratedBox>(
       find.ancestor(
-        of: find.text('Discounted'),
+        of: find.text('Discounted by ₱15.00'),
         matching: find.byType(DecoratedBox),
       ),
     );

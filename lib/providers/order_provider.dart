@@ -12,7 +12,7 @@ class OrderProvider extends ChangeNotifier {
   }
 
   OrderProvider.staff(this._fs) : _uid = null {
-    _listen(_fs.activeOrders());
+    _listen(_fs.allOrders());
   }
 
   final FirestoreService _fs;
@@ -62,7 +62,7 @@ class OrderProvider extends ChangeNotifier {
     final firstEvent = Completer<void>();
     _refreshCompleter = firstEvent;
     _listen(
-      _uid == null ? _fs.activeOrders() : _fs.ordersForUser(_uid),
+      _uid == null ? _fs.allOrders() : _fs.ordersForUser(_uid),
       onFirstEvent: () {
         if (!firstEvent.isCompleted) firstEvent.complete();
       },
@@ -100,6 +100,14 @@ class OrderProvider extends ChangeNotifier {
 
   Future<void> cancel(OrderModel order) =>
       _fs.updateStatus(order.id, OrderStatus.cancelled);
+
+  Future<OrderCancellationResult> cancelStudentOrder(OrderModel order) {
+    final uid = _uid;
+    if (uid == null) {
+      throw StateError('Only a student can cancel their own order.');
+    }
+    return _fs.cancelStudentOrder(orderId: order.id, userId: uid);
+  }
 
   @override
   void dispose() {

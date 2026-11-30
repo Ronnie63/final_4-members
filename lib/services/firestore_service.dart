@@ -28,6 +28,8 @@ class FirestoreService {
   Future<void> setDiscountedPrice(String id, double? price) =>
       _db.collection('menu_items').doc(id).update({
         'discounted_price': price ?? FieldValue.delete(),
+        'discount_type': FieldValue.delete(),
+        'discount_value': FieldValue.delete(),
         'updated_at': FieldValue.serverTimestamp(),
       });
 
@@ -68,8 +70,13 @@ class FirestoreService {
     };
     if (draft.discountedPrice != null) {
       data['discounted_price'] = draft.discountedPrice;
+      data['discount_type'] = draft.discountType ?? 'amount';
+      data['discount_value'] =
+          draft.discountValue ?? draft.price - draft.discountedPrice!;
     } else if (draft.id != null) {
       data['discounted_price'] = FieldValue.delete();
+      data['discount_type'] = FieldValue.delete();
+      data['discount_value'] = FieldValue.delete();
     }
 
     if (draft.id == null) {
@@ -106,6 +113,12 @@ class FirestoreService {
     await order.set({
       'user_id': userId,
       'customer_name': customerName.trim(),
+      'customer_email':
+          profileData?['email'] as String? ??
+          FirebaseAuth.instance.currentUser?.email ??
+          '',
+      'customer_phone': profileData?['phone'] as String? ?? '',
+      'customer_address': profileData?['address'] as String? ?? '',
       'order_number': order.id,
       'items': items.map((i) => i.toMap()).toList(),
       'total_amount': total,
@@ -165,10 +178,75 @@ class FirestoreService {
       .snapshots()
       .map((s) => _sortNewest(s.docs.map(OrderModel.fromDoc).toList()));
 
+  Stream<List<OrderModel>> allOrders() {
+    final profileCache = <String, Future<Map<String, dynamic>?>>{};
+    return _db.collection('orders').snapshots().asyncMap((snapshot) async {
+      final orders = snapshot.docs.map(OrderModel.fromDoc).toList();
+      final profiles = <String, Map<String, dynamic>?>{};
+      await Future.wait(
+        orders.map((order) async {
+          if (order.userId.isEmpty) return;
+          final profile = await profileCache.putIfAbsent(
+            order.userId,
+            () => _db
+                .collection('users')
+                .doc(order.userId)
+                .get()
+                .then((document) => document.data()),
+          );
+          profiles[order.userId] = profile;
+        }),
+      );
+      return _sortNewest(
+        orders
+            .map((order) => order.withStudentProfile(profiles[order.userId]))
+            .toList(),
+      );
+    });
+  }
+
   Future<void> updateStatus(String orderId, String status) => _db
       .collection('orders')
       .doc(orderId)
       .update({'status': status, 'updated_at': FieldValue.serverTimestamp()});
+
+  Future<OrderCancellationResult> cancelStudentOrder({
+    required String orderId,
+    required String userId,
+  }) {
+    final order = _db.collection('orders').doc(orderId);
+    return _db.runTransaction((transaction) async {
+      final snapshot = await transaction.get(order);
+      if (!snapshot.exists) {
+        throw StateError('This order no longer exists.');
+      }
+
+      final data = snapshot.data()!;
+      final ownerId = data['user_id'] ?? data['userId'];
+      if (ownerId != userId) {
+        throw StateError(
+          'This order does not belong to the signed-in student.',
+        );
+      }
+
+      final status = data['status'] as String? ?? OrderStatus.pending;
+      if (status == OrderStatus.ready) {
+        return OrderCancellationResult.alreadyReady;
+      }
+      if (status == OrderStatus.completed) {
+        return OrderCancellationResult.alreadyCompleted;
+      }
+      if (!OrderStatus.studentCancelable.contains(status)) {
+        return OrderCancellationResult.noLongerCancelable;
+      }
+
+      transaction.update(order, {
+        'status': OrderStatus.cancelled,
+        'updated_at': FieldValue.serverTimestamp(),
+      });
+      return OrderCancellationResult.cancelled;
+    });
+  }
 
   List<OrderModel> _sortNewest(List<OrderModel> list) {
     final now = DateTime.now();

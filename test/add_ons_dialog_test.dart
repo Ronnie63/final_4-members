@@ -80,6 +80,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('₱65.00'), findsOneWidget);
     expect(find.byTooltip('Select Iced Tea'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+    expect(find.byTooltip('Close add-ons'), findsNothing);
 
     await tester.tap(find.byTooltip('Select Iced Tea'));
     await tester.pump();
@@ -91,5 +93,55 @@ void main() {
     await tester.tap(find.text('Add to cart'));
     await tester.pumpAndSettle();
     expect(selection, {'drink': 1, 'snack': 1});
+  });
+
+  testWidgets('cancel button closes add-on dialog without adding items', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Map<String, int>? selection;
+    final meal = item(
+      id: 'meal',
+      name: 'Chicken Adobo',
+      category: 'Meals',
+      price: 65,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () async {
+                  selection = await showDialog<Map<String, int>>(
+                    context: context,
+                    builder: (_) => AddOnsDialog(
+                      meal: meal,
+                      mealQuantity: 1,
+                      drinks: const [],
+                      snacks: const [],
+                    ),
+                  );
+                },
+                child: const Text('Open picker'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open picker'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(selection, isNull);
+    expect(find.byType(AddOnsDialog), findsNothing);
   });
 }
