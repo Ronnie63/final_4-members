@@ -43,6 +43,23 @@ void main() {
     expect(() => CartProvider().add(item, quantity: 0), throwsArgumentError);
   });
 
+  test('cart total rounds each unit price to currency precision', () {
+    const item = MenuItem(
+      id: 'fractional-price',
+      name: 'Test item',
+      description: '',
+      category: 'Snacks',
+      price: 1.006,
+      available: true,
+      imageUrl: '',
+      createdAt: null,
+      updatedAt: null,
+    );
+    final cart = CartProvider()..add(item, quantity: 2);
+
+    expect(cart.total, 2.02);
+  });
+
   test(
     'cart refresh syncs updated menu item details without losing quantity',
     () {

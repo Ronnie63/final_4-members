@@ -70,17 +70,20 @@ class OrderCard extends StatelessWidget {
                 style: const TextStyle(fontStyle: FontStyle.italic),
               ),
             ],
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                PesoText(
-                  order.total,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const Spacer(),
-                ?action,
-              ],
+            const SizedBox(height: 6),
+            Text(
+              'Cash on pickup: ${order.paymentStatus == PaymentStatus.paid ? 'Paid' : 'Unpaid'}',
+              style: Theme.of(context).textTheme.bodySmall,
             ),
+            const SizedBox(height: 8),
+            PesoText(
+              order.total,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            if (action != null) ...[
+              const SizedBox(height: 8),
+              Align(alignment: Alignment.centerRight, child: action),
+            ],
           ],
         ),
       ),

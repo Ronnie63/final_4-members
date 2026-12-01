@@ -1,5 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+class PaymentStatus {
+  static const pending = 'pending';
+  static const paid = 'paid';
+}
+
 class OrderStatus {
   static const pending = 'pending';
   static const preparing = 'preparing';
@@ -80,6 +85,7 @@ class OrderModel {
   final String pickupNote;
   final String status;
   final String paymentStatus;
+  final String paymentMethod;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -96,6 +102,7 @@ class OrderModel {
     required this.pickupNote,
     required this.status,
     required this.paymentStatus,
+    this.paymentMethod = 'cash_on_pickup',
     required this.createdAt,
     required this.updatedAt,
   });
@@ -118,6 +125,7 @@ class OrderModel {
     pickupNote: pickupNote,
     status: status,
     paymentStatus: paymentStatus,
+    paymentMethod: paymentMethod,
     createdAt: createdAt,
     updatedAt: updatedAt,
   );
@@ -152,7 +160,8 @@ class OrderModel {
       total: (d['total_amount'] ?? d['total'] ?? 0).toDouble(),
       pickupNote: d['pickup_notes'] ?? d['pickupNote'] ?? '',
       status: d['status'] ?? OrderStatus.pending,
-      paymentStatus: d['payment_status'] ?? 'pending',
+      paymentStatus: d['payment_status'] ?? PaymentStatus.pending,
+      paymentMethod: d['payment_method'] ?? 'cash_on_pickup',
       createdAt:
           (d['created_at'] as Timestamp?)?.toDate() ??
           (d['createdAt'] as Timestamp?)?.toDate(),

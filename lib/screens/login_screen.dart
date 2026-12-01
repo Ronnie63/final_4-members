@@ -46,6 +46,29 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _sendPasswordReset() async {
+    final email = _email.text.trim();
+    if (email.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter your email address first.')),
+      );
+      return;
+    }
+
+    final auth = context.read<AuthProvider>();
+    await auth.sendPasswordResetEmail(email);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          auth.error == null
+              ? 'Password reset email sent. Check your inbox.'
+              : 'Unable to send password reset email: ${auth.error}',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -70,6 +93,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     error: auth.error,
                     busy: auth.busy,
                     onSubmit: _submit,
+                    onForgotPassword: _sendPasswordReset,
                     onRegister: () {
                       auth.clearError();
                       Navigator.push(

@@ -10,6 +10,7 @@ void main() {
     final formKey = GlobalKey<FormState>();
     final emailController = TextEditingController();
     final passwordController = TextEditingController();
+    var resetRequested = false;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -25,6 +26,7 @@ void main() {
               busy: false,
               onSubmit: () => formKey.currentState!.validate(),
               onRegister: () {},
+              onForgotPassword: () => resetRequested = true,
             ),
           ),
         ),
@@ -33,6 +35,8 @@ void main() {
 
     expect(find.text('Email is required'), findsNothing);
     expect(find.text('Password is required'), findsNothing);
+    await tester.tap(find.text('Forgot password?'));
+    expect(resetRequested, isTrue);
 
     await tester.tap(find.text('Log in'));
     await tester.pump();

@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 class _OrderProvider extends ChangeNotifier implements OrderProvider {
   _OrderProvider(this.orders);
+  int markPaidCalls = 0;
 
   @override
   List<OrderModel> orders;
@@ -40,11 +41,16 @@ class _OrderProvider extends ChangeNotifier implements OrderProvider {
   Future<void> cancel(OrderModel order) async {}
 
   @override
-  Future<void> placeOrder({
+  Future<double> placeOrder({
     required List<CartLine> lines,
     required double total,
     required String note,
-  }) async {}
+  }) async => total;
+
+  @override
+  Future<void> markPaid(OrderModel order) async {
+    markPaidCalls++;
+  }
 }
 
 OrderModel _order({
@@ -185,6 +191,8 @@ void main() {
     expect(find.text('Email: alex@example.com'), findsOneWidget);
     expect(find.text('Phone: 555-0101'), findsOneWidget);
     expect(find.text('Address: 12 Main Street'), findsOneWidget);
+    expect(find.text('Cash on pickup: Unpaid'), findsNWidgets(2));
+    expect(find.text('Mark paid'), findsOneWidget);
     expect(find.text('Blair Student'), findsOneWidget);
     expect(find.text('Order ID: CANCE'), findsOneWidget);
 
@@ -198,9 +206,37 @@ void main() {
       lessThan(tester.getTopLeft(find.text('Alex Student')).dy),
     );
 
+    await tester.tap(find.text('Mark paid'));
+    await tester.pumpAndSettle();
+    expect(provider.markPaidCalls, 1);
+    expect(find.text('Order marked as paid.'), findsOneWidget);
+
     await tester.enterText(find.byType(TextField), 'Blair');
     await tester.pumpAndSettle();
     expect(find.text('Blair Student'), findsOneWidget);
     expect(find.text('Alex Student'), findsNothing);
+  });
+
+  testWidgets('staff payment actions fit a narrow screen', (tester) async {
+    tester.view.physicalSize = const Size(360, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final provider = _OrderProvider([
+      _order(
+        id: 'ready-order',
+        name: 'Alex Student',
+        status: OrderStatus.ready,
+        date: DateTime(2026, 1, 2),
+      ),
+    ]);
+
+    await tester.pumpWidget(
+      _appWithProvider(provider, const StaffOrdersScreen()),
+    );
+
+    expect(find.text('Mark paid'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

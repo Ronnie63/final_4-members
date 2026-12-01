@@ -13,7 +13,6 @@ class AuthService {
     String name,
     String email,
     String password,
-    String role,
   ) async {
     final credential = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
@@ -24,7 +23,7 @@ class AuthService {
       await _db.collection('users').doc(user.uid).set({
         'fullname': name.trim(),
         'email': user.email ?? email.trim(),
-        'role': role,
+        'role': 'student',
         'phone': '',
         'address': '',
         'photo_url': '',
@@ -76,8 +75,15 @@ class AuthService {
     await PrefsService.clearLogin();
   }
 
+  Future<void> sendPasswordResetEmail(String email) =>
+      _auth.sendPasswordResetEmail(email: email.trim());
+
   Future<String> getRole(String uid) async {
     final doc = await _db.collection('users').doc(uid).get();
-    return (doc.data()?['role'] as String?) ?? 'student';
+    final role = doc.data()?['role'];
+    if (role != 'student' && role != 'staff') {
+      throw StateError('The account has no valid role assigned.');
+    }
+    return role as String;
   }
 }

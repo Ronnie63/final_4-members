@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../services/auth_service.dart';
 
-enum AuthStatus { loading, signedOut, student, staff }
+enum AuthStatus { loading, signedOut, student, staff, error }
 
 class AuthProvider extends ChangeNotifier {
   AuthProvider(this._service) {
@@ -32,6 +32,7 @@ class AuthProvider extends ChangeNotifier {
     if (generation != _authGeneration) return;
     final previousStatus = status;
     user = u;
+    error = null;
     if (u == null) {
       if (previousStatus == AuthStatus.student ||
           previousStatus == AuthStatus.staff) {
@@ -49,8 +50,12 @@ class AuthProvider extends ChangeNotifier {
     String role;
     try {
       role = await _service.getRole(u.uid);
-    } catch (_) {
-      role = 'student';
+    } catch (e) {
+      if (user?.uid != u.uid || generation != _authGeneration) return;
+      error = 'Unable to verify account access: $e';
+      status = AuthStatus.error;
+      notifyListeners();
+      return;
     }
     if (user?.uid != u.uid || generation != _authGeneration) return;
     if (previousStatus == AuthStatus.signedOut) {
@@ -63,6 +68,7 @@ class AuthProvider extends ChangeNotifier {
 
   void refresh() {
     status = AuthStatus.loading;
+    error = null;
     notifyListeners();
     _sub.cancel();
     _listen();
@@ -91,10 +97,12 @@ class AuthProvider extends ChangeNotifier {
     String name,
     String email,
     String password,
-    String role,
-  ) => _run(() => _service.register(name, email, password, role));
+  ) => _run(() => _service.register(name, email, password));
 
   Future<void> logout() => _run(() => _service.logout());
+
+  Future<void> sendPasswordResetEmail(String email) =>
+      _run(() => _service.sendPasswordResetEmail(email));
 
   void clearError() {
     error = null;

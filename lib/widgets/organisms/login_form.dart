@@ -20,6 +20,7 @@ class LoginForm extends StatelessWidget {
     required this.busy,
     required this.onSubmit,
     required this.onRegister,
+    required this.onForgotPassword,
   });
 
   final GlobalKey<FormState> formKey;
@@ -31,6 +32,7 @@ class LoginForm extends StatelessWidget {
   final bool busy;
   final VoidCallback onSubmit;
   final VoidCallback onRegister;
+  final VoidCallback onForgotPassword;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +87,10 @@ class LoginForm extends StatelessWidget {
               loading: busy,
               onPressed: onSubmit,
             ),
+          ),
+          TextButton(
+            onPressed: onForgotPassword,
+            child: const Text('Forgot password?'),
           ),
           const SizedBox(height: 12),
           TextButton(

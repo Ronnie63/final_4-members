@@ -8,5 +8,11 @@
     "FIREBASE_PROJECT_ID": "canteengoappfiredb",
     "IMAGEKIT_MENU_FOLDER": "canteengo-menu-items",
     "IMAGEKIT_PROFILE_FOLDER": "canteengo-user-profiles"
+  },
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
   }
 }

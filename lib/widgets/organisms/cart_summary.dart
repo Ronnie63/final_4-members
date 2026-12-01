@@ -27,6 +27,11 @@ class CartSummary extends StatelessWidget {
             controller: noteController,
             label: 'Pickup note (e.g. "Recess, 10:00 AM")'),
         const SizedBox(height: 12),
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: Text('Payment: Cash on pickup'),
+        ),
+        const SizedBox(height: 8),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Row(children: [
             const Text('Total: ', style: TextStyle(fontSize: 18)),

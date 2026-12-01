@@ -89,7 +89,7 @@ service cloud.firestore {
         ])
         && request.resource.data.fullname is string
         && request.resource.data.email is string
-        && request.resource.data.role in ['student', 'staff']
+        && request.resource.data.role == 'student'
         && request.resource.data.phone is string
         && request.resource.data.address is string
         && request.resource.data.photo_url is string
@@ -124,35 +124,7 @@ service cloud.firestore {
         && (isStaff()
           || resource.data.user_id == request.auth.uid
           || resource.data.userId == request.auth.uid);
-      allow create: if signedIn()
-        && request.resource.data.keys().hasOnly([
-          'user_id', 'customer_name', 'customer_email', 'customer_phone',
-          'customer_address', 'order_number', 'items', 'status',
-          'total_amount', 'pickup_notes', 'payment_status', 'created_at',
-          'updated_at'
-        ])
-        && request.resource.data.keys().hasAll([
-          'user_id', 'customer_name', 'order_number', 'items', 'status',
-          'total_amount', 'pickup_notes', 'payment_status', 'created_at',
-          'updated_at'
-        ])
-        && request.resource.data.user_id == request.auth.uid
-        && request.resource.data.customer_name is string
-        && request.resource.data.order_number == orderId
-        && request.resource.data.items is list
-        && request.resource.data.total_amount is number
-        && request.resource.data.total_amount >= 0
-        && request.resource.data.pickup_notes is string
-        && (!('customer_email' in request.resource.data)
-          || request.resource.data.customer_email is string)
-        && (!('customer_phone' in request.resource.data)
-          || request.resource.data.customer_phone is string)
-        && (!('customer_address' in request.resource.data)
-          || request.resource.data.customer_address is string)
-        && request.resource.data.status == 'pending'
-        && request.resource.data.payment_status == 'pending'
-        && request.resource.data.created_at == request.time
-        && request.resource.data.updated_at == request.time;
+      allow create: if false;
       allow update: if (
         isStaff()
         && request.resource.data.diff(resource.data).affectedKeys()
@@ -167,6 +139,14 @@ service cloud.firestore {
           || (resource.data.status in ['pending', 'preparing', 'ready']
             && request.resource.data.status == 'cancelled')
         )
+        && request.resource.data.updated_at == request.time
+      ) || (
+        isStaff()
+        && resource.data.payment_status == 'pending'
+        && resource.data.status in ['ready', 'completed']
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['payment_status', 'updated_at'])
+        && request.resource.data.payment_status == 'paid'
         && request.resource.data.updated_at == request.time
       ) || (
         signedIn()
@@ -186,12 +166,7 @@ service cloud.firestore {
             && request.resource.data.updated_at == request.time)
         )
       );
-      allow delete: if isStaff() || (
-        signedIn()
-        && (resource.data.user_id == request.auth.uid
-          || resource.data.userId == request.auth.uid)
-        && resource.data.status == 'pending'
-      );
+      allow delete: if false;
     }
 
     match /{document=**} {

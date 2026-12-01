@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/menu_item.dart';
 import '../models/order_model.dart';
 import 'image_upload_service.dart';
+import 'order_worker_service.dart';
 
 class FirestoreService {
   final _db = FirebaseFirestore.instance;
@@ -90,44 +91,25 @@ class FirestoreService {
   Future<void> deleteMenuItem(String id) =>
       _db.collection('menu_items').doc(id).delete();
 
-  Future<void> placeOrder({
-    required String userId,
-    required List<OrderItem> items,
-    required double total,
+  Future<double> placeOrder({
+    required List<Map<String, Object>> items,
+    required double expectedTotal,
     required String pickupNote,
   }) async {
-    if (items.isEmpty) {
-      throw ArgumentError('Cannot place an order with no items.');
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw StateError('Sign in before placing an order.');
     }
-    final profile = await _db.collection('users').doc(userId).get();
-    final profileData = profile.data();
-    final customerName =
-        profileData?['fullname'] as String? ??
-        profileData?['name'] as String? ??
-        '';
-    if (customerName.trim().isEmpty) {
-      throw StateError('The customer profile has no full name.');
+    final idToken = await user.getIdToken();
+    if (idToken == null || idToken.isEmpty) {
+      throw StateError('Could not get a Firebase sign-in token.');
     }
-
-    final order = _db.collection('orders').doc();
-    await order.set({
-      'user_id': userId,
-      'customer_name': customerName.trim(),
-      'customer_email':
-          profileData?['email'] as String? ??
-          FirebaseAuth.instance.currentUser?.email ??
-          '',
-      'customer_phone': profileData?['phone'] as String? ?? '',
-      'customer_address': profileData?['address'] as String? ?? '',
-      'order_number': order.id,
-      'items': items.map((i) => i.toMap()).toList(),
-      'total_amount': total,
-      'pickup_notes': pickupNote,
-      'status': OrderStatus.pending,
-      'payment_status': 'pending',
-      'created_at': FieldValue.serverTimestamp(),
-      'updated_at': FieldValue.serverTimestamp(),
-    });
+    return OrderWorkerService.instance.placeOrder(
+      idToken: idToken,
+      items: items,
+      expectedTotal: expectedTotal,
+      pickupNote: pickupNote,
+    );
   }
 
   Stream<List<OrderModel>> ordersForUser(String uid) {
@@ -209,6 +191,14 @@ class FirestoreService {
       .collection('orders')
       .doc(orderId)
       .update({'status': status, 'updated_at': FieldValue.serverTimestamp()});
+
+  Future<void> markOrderPaid(String orderId) => _db
+      .collection('orders')
+      .doc(orderId)
+      .update({
+        'payment_status': 'paid',
+        'updated_at': FieldValue.serverTimestamp(),
+      });
 
   Future<OrderCancellationResult> cancelStudentOrder({
     required String orderId,

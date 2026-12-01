@@ -26,6 +26,7 @@ class _StaffOrdersScreenState extends State<StaffOrdersScreen> {
   };
 
   final _searchController = TextEditingController();
+  final _markingPaidOrders = <String>{};
   String _selectedStatus = 'all';
   String _sortOrder = 'studentAscending';
 
@@ -61,6 +62,27 @@ class _StaffOrdersScreenState extends State<StaffOrdersScreen> {
     if (second == null) return -1;
     final comparison = first.compareTo(second);
     return newestFirst ? -comparison : comparison;
+  }
+
+  Future<void> _markPaid(OrderProvider provider, OrderModel order) async {
+    if (_markingPaidOrders.contains(order.id)) return;
+    setState(() => _markingPaidOrders.add(order.id));
+    try {
+      await provider.markPaid(order);
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Order marked as paid.')));
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to mark order as paid: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _markingPaidOrders.remove(order.id));
+    }
   }
 
   @override
@@ -140,6 +162,19 @@ class _StaffOrdersScreenState extends State<StaffOrdersScreen> {
           TextButton(
             onPressed: () => provider.cancel(order),
             child: const Text('Cancel'),
+          ),
+        if (order.paymentStatus == PaymentStatus.pending &&
+            (order.status == OrderStatus.ready ||
+                order.status == OrderStatus.completed))
+          FilledButton.tonal(
+            onPressed: _markingPaidOrders.contains(order.id)
+                ? null
+                : () => _markPaid(provider, order),
+            child: Text(
+              _markingPaidOrders.contains(order.id)
+                  ? 'Marking paid...'
+                  : 'Mark paid',
+            ),
           ),
       ],
     );

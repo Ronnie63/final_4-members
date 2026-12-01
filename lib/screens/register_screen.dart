@@ -22,7 +22,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _obscurePass = true;
   bool _obscureConfirm = true;
   bool _returningToLogin = false;
-  String _role = 'student';
 
   @override
   void dispose() {
@@ -40,7 +39,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _name.text.trim(),
       _email.text.trim(),
       _pass.text,
-      _role,
     );
     if (!mounted) return;
     if (auth.error != null) return;
@@ -84,8 +82,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     emailController: _email,
                     passwordController: _pass,
                     confirmPasswordController: _confirm,
-                    role: _role,
-                    onRoleChanged: (role) => setState(() => _role = role),
                     obscurePassword: _obscurePass,
                     obscureConfirmPassword: _obscureConfirm,
                     onTogglePasswordVisibility: () =>

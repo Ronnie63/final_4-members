@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../atoms/password_visibility_icon.dart';
 import '../atoms/primary_button.dart';
 import '../molecules/app_text_field.dart';
-import '../molecules/role_dropdown.dart';
 
 const _tomatoErrorBorder = OutlineInputBorder(
   borderSide: BorderSide(color: Color(0xFFFF6347)),
@@ -17,8 +16,6 @@ class RegisterForm extends StatelessWidget {
     required this.emailController,
     required this.passwordController,
     required this.confirmPasswordController,
-    required this.role,
-    required this.onRoleChanged,
     required this.obscurePassword,
     required this.obscureConfirmPassword,
     required this.onTogglePasswordVisibility,
@@ -34,8 +31,6 @@ class RegisterForm extends StatelessWidget {
   final TextEditingController emailController;
   final TextEditingController passwordController;
   final TextEditingController confirmPasswordController;
-  final String role;
-  final ValueChanged<String> onRoleChanged;
   final bool obscurePassword;
   final bool obscureConfirmPassword;
   final VoidCallback onTogglePasswordVisibility;
@@ -69,8 +64,6 @@ class RegisterForm extends StatelessWidget {
             focusedErrorBorder: _tomatoErrorBorder,
             validator: _validateEmail,
           ),
-          const SizedBox(height: 12),
-          RoleDropdown(value: role, onChanged: onRoleChanged),
           const SizedBox(height: 12),
           AppTextField(
             controller: passwordController,
@@ -136,16 +129,8 @@ class RegisterForm extends StatelessWidget {
       return 'Email is required';
     }
     final trimmed = value.trim();
-    if (!RegExp(r'^[A-Za-z0-9]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
-        .hasMatch(trimmed)) {
-      return 'Invalid email format (e.g. TestEmail01@gmail.com)';
-    }
-    final local = trimmed.split('@').first;
-    if (!local.contains(RegExp(r'[A-Z]'))) {
-      return 'Email needs at least 1 uppercase letter';
-    }
-    if (!local.contains(RegExp(r'[0-9]'))) {
-      return 'Email needs at least 1 number';
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(trimmed)) {
+      return 'Enter a valid email address';
     }
     return null;
   }
@@ -154,14 +139,8 @@ class RegisterForm extends StatelessWidget {
     if (value == null || value.isEmpty) {
       return 'Password is required';
     }
-    if (!RegExp(r'^[A-Za-z0-9]+$').hasMatch(value)) {
-      return 'Password must not contain special characters';
-    }
-    if (!value.contains(RegExp(r'[A-Z]'))) {
-      return 'Password needs at least 1 uppercase letter';
-    }
-    if (!value.contains(RegExp(r'[0-9]'))) {
-      return 'Password needs at least 1 number';
+    if (value.length < 8) {
+      return 'Password must be at least 8 characters';
     }
     return null;
   }

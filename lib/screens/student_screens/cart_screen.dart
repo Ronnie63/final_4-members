@@ -31,7 +31,7 @@ class _CartScreenState extends State<CartScreen> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _placing = true);
     try {
-      await orders.placeOrder(
+      final chargedTotal = await orders.placeOrder(
         lines: cart.lines,
         total: cart.total,
         note: _note.text.trim(),
@@ -40,7 +40,11 @@ class _CartScreenState extends State<CartScreen> {
       cart.clear();
       _note.clear();
       messenger.showSnackBar(
-        const SnackBar(content: Text('Order placed! Check My Orders.')),
+        SnackBar(
+          content: Text(
+            'Order placed! Cash due at pickup: ₱${chargedTotal.toStringAsFixed(2)}. Check My Orders.',
+          ),
+        ),
       );
     } catch (e) {
       messenger.showSnackBar(

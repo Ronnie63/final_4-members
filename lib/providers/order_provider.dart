@@ -71,24 +71,21 @@ class OrderProvider extends ChangeNotifier {
     if (identical(_refreshCompleter, firstEvent)) _refreshCompleter = null;
   }
 
-  Future<void> placeOrder({
+  Future<double> placeOrder({
     required List<CartLine> lines,
     required double total,
     required String note,
   }) {
     return _fs.placeOrder(
-      userId: _uid!,
       items: lines
           .map(
-            (l) => OrderItem(
-              itemId: l.item.id,
-              name: l.item.name,
-              price: l.item.effectivePrice,
-              qty: l.qty,
-            ),
+            (line) => <String, Object>{
+              'itemId': line.item.id,
+              'quantity': line.qty,
+            },
           )
           .toList(),
-      total: total,
+      expectedTotal: total,
       pickupNote: note,
     );
   }
@@ -100,6 +97,8 @@ class OrderProvider extends ChangeNotifier {
 
   Future<void> cancel(OrderModel order) =>
       _fs.updateStatus(order.id, OrderStatus.cancelled);
+
+  Future<void> markPaid(OrderModel order) => _fs.markOrderPaid(order.id);
 
   Future<OrderCancellationResult> cancelStudentOrder(OrderModel order) {
     final uid = _uid;

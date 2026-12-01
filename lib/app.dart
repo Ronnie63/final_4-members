@@ -88,6 +88,32 @@ class AuthGate extends StatelessWidget {
           ],
           child: const StaffHome(),
         );
+      case AuthStatus.error:
+        return Scaffold(
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    auth.error ?? 'Unable to verify account access.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: auth.refresh,
+                    child: const Text('Retry'),
+                  ),
+                  TextButton(
+                    onPressed: () => auth.logout(),
+                    child: const Text('Sign out'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
     }
   }
 }
